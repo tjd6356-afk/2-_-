@@ -108,6 +108,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ClusterBomb
   explosionRadius: 2
   explosionVFX: {fileID: 4710882073124766357, guid: 71e5a6e5f758142458b6a36126f41eac, type: 3}
+  itemExplosionForce: 2
+  itemExplosionUpwardsModifier: 0.125
 --- !u!135 &7577942948158856811
 SphereCollider:
   m_ObjectHideFlags: 0

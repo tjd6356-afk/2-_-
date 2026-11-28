@@ -108,6 +108,10 @@ MonoBehaviour:
     serializedVersion: 2
     m_Bits: 4294967295
   doorImpactSpeed: 10
+  itemMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  itemImpactSpeed: 3
   hitTriggerColliders: 1
   debugMeleeHitLog: 0
   sheathMoveSpeedMultiplier: 0.9
@@ -162,6 +166,8 @@ MonoBehaviour:
     m_PostInfinity: 2
     m_RotationOrder: 4
   returnToDefaultSpeed: 14
+  hitTiming: 0.5
+  iaidoHitTiming: 0.5
 --- !u!1 &2875856560197494226
 GameObject:
   m_ObjectHideFlags: 0

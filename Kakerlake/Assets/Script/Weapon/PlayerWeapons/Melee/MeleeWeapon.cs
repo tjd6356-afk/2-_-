@@ -58,6 +58,15 @@ public class MeleeWeapon : WeaponBase
     [SerializeField]
     private float doorImpactSpeed = 30f;
 
+    [Header("Item Impact")]
+    [Tooltip("근접 공격으로 타격할 아이템(ItemPickup) 레이어")]
+    [SerializeField]
+    private LayerMask itemMask = ~0;
+
+    [Tooltip("근접 타격 시 아이템에 전달할 충격 속도")]
+    [SerializeField]
+    private float itemImpactSpeed = 7f;
+
     // =========================================================
     // 가드 설정 (우클릭 홀드)
     // =========================================================
@@ -590,7 +599,7 @@ public class MeleeWeapon : WeaponBase
         Vector3 boxCenter = attackPoint.position + attackDirection * (attackRange * 0.5f);
         Vector3 halfExtents = new Vector3(attackWidth * 0.5f, attackHeight * 0.5f, attackRange * 0.5f);
 
-        LayerMask combinedMask = enemyMask | doorMask;
+        LayerMask combinedMask = enemyMask | doorMask | itemMask;
 
         Collider[] hits = Physics.OverlapBox(
             boxCenter,
@@ -603,9 +612,11 @@ public class MeleeWeapon : WeaponBase
         // 전방 밀어내기 방향에 현재 휘두르는 좌/우 방향 성분을 살짝 더해 자연스럽게 젖혀지도록 계산
         float swingHorizontalSign = toLeft ? -1f : 1f;
         Vector3 doorHitDirection = (attackDirection + rightAxis * (swingHorizontalSign * 0.45f)).normalized;
+        Vector3 itemHitVelocity = (doorHitDirection + Vector3.up * 0.25f).normalized * itemImpactSpeed;
 
         HashSet<IHealth> hitTargets = new HashSet<IHealth>();
         HashSet<DoorController> hitDoors = new HashSet<DoorController>();
+        HashSet<ItemPickup> hitItems = new HashSet<ItemPickup>();
 
         foreach (Collider hit in hits)
         {
@@ -624,7 +635,19 @@ public class MeleeWeapon : WeaponBase
                 continue;
             }
 
-            // 2. 적/체력 대상 타격 처리
+            // 2. 아이템(ItemPickup) 타격 처리
+            ItemPickup item = hit.GetComponentInParent<ItemPickup>();
+            if (item != null)
+            {
+                if (hitItems.Add(item))
+                {
+                    Vector3 hitPoint = GetClosestPointSafe(hit, boxCenter);
+                    ItemHitUtility.HitProjectile(hit, itemHitVelocity, hitPoint);
+                }
+                continue;
+            }
+
+            // 3. 적/체력 대상 타격 처리
             IHealth health = hit.GetComponentInParent<IHealth>();
             if (health == null)
                 continue;
@@ -640,10 +663,10 @@ public class MeleeWeapon : WeaponBase
                 continue;
 
             CombatImpact.Apply(
-            health,
-            damage,
-            WeaponType.Melee,
-            doorHitDirection
+                health,
+                damage,
+                WeaponType.Melee,
+                doorHitDirection
             );
         }
     }

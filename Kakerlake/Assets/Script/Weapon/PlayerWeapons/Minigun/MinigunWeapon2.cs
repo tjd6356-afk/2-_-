@@ -21,7 +21,6 @@ public class MinigunWeapon2 : WeaponBase, IAmmoWeapon
     [Tooltip("폭발 데미지가 들어가는 광역 범위 (반지름)")]
     [SerializeField] private float explosionRadius = 1.5f;
 
-    // ✨ 직격과 폭발 배율 분리 ✨
     [Tooltip("총알에 직접 맞은 적에게 들어가는 '직격' 데미지 배율 (예: 1.0 = 100%)")]
     [SerializeField, Range(0.1f, 5f)] private float directDamageMultiplier = 1.0f;
 
@@ -63,10 +62,18 @@ public class MinigunWeapon2 : WeaponBase, IAmmoWeapon
     [SerializeField] private LayerMask aimMask = ~0;
 
     [Header("Door Impact")]
-
     [Tooltip("미니건 한 발이 문에 전달하는 가상의 탄속")]
     [SerializeField]
     private float doorImpactSpeed = 45f;
+
+    [Header("Item Impact")]
+    [Tooltip("미니건 직격탄이 아이템에 전달하는 가상의 탄속")]
+    [SerializeField]
+    private float itemImpactSpeed = 8f;
+
+    [Tooltip("폭발탄 폭발 시 범위 내 아이템에 가해지는 충격량")]
+    [SerializeField]
+    private float itemExplosionForce = 10f;
 
     // Runtime Variables
     private int currentAmmo;
@@ -123,8 +130,6 @@ public class MinigunWeapon2 : WeaponBase, IAmmoWeapon
         else
             currentSpool = Mathf.MoveTowards(currentSpool, 0f, Time.deltaTime / windDownTime);
 
-
-        //예열 진행도에 비례한 총열 회전 적용
         if (barrelTransform != null)
         {
             float currentRotationSpeed = maxBarrelRotationSpeed * currentSpool;
@@ -186,7 +191,7 @@ public class MinigunWeapon2 : WeaponBase, IAmmoWeapon
         Vector3 targetPoint;
 
         // =========================================================
-        // ✨ 2. 직격(Direct Hit) 판정 및 데미지 적용
+        // 2. 직격(Direct Hit) 판정 및 데미지 적용
         // =========================================================
         if (Physics.Raycast(aimRay, out RaycastHit hit, maxAimDistance, aimMask, QueryTriggerInteraction.Ignore))
         {
@@ -202,19 +207,26 @@ public class MinigunWeapon2 : WeaponBase, IAmmoWeapon
                 doorImpactSpeed
             );
 
+            // =====================================================
+            // 아이템 Raycast 명중
+            // =====================================================
+
+            ItemHitUtility.HitRaycast(
+                hit,
+                aimRay.direction,
+                itemImpactSpeed
+            );
+
             IHealth directHitTarget = hit.collider.GetComponentInParent<IHealth>();
             if (directHitTarget != null && !directHitTarget.IsDead)
             {
-                // 직격 데미지 배율(directDamageMultiplier) 적용
                 float directDamage = PlayerStats.AttackPower * directDamageMultiplier;
                 CombatImpact.Apply(
-                directHitTarget,
-                directDamage,
-                false,
-                aimRay.direction
+                    directHitTarget,
+                    directDamage,
+                    false,
+                    aimRay.direction
                 );
-
-                // Debug.Log($"[Explosive Minigun] Direct Hit! Damage: {directDamage}");
             }
         }
         else
@@ -224,7 +236,7 @@ public class MinigunWeapon2 : WeaponBase, IAmmoWeapon
 
 
         // =========================================================
-        // ✨ 3. 폭발(Splash) 이펙트 생성 및 광역 데미지 적용
+        // 3. 폭발(Splash) 이펙트 생성 및 광역 데미지 적용
         // =========================================================
         if (explosionPrefab != null)
         {
@@ -232,14 +244,13 @@ public class MinigunWeapon2 : WeaponBase, IAmmoWeapon
             explosion.SetRadius(explosionRadius);
         }
 
-        // 스플래시 데미지 배율(explosionDamageMultiplier) 적용
         float splashDamage = PlayerStats.AttackPower * explosionDamageMultiplier;
 
         Collider[] hitColliders = Physics.OverlapSphere(
-        targetPoint,
-        explosionRadius,
-        aimMask,
-        QueryTriggerInteraction.Ignore
+            targetPoint,
+            explosionRadius,
+            aimMask,
+            QueryTriggerInteraction.Ignore
         );
 
 
@@ -254,6 +265,18 @@ public class MinigunWeapon2 : WeaponBase, IAmmoWeapon
         );
 
 
+        // =====================================================
+        // 폭발 범위 내 모든 아이템 충격 적용
+        // =====================================================
+
+        ItemHitUtility.HitExplosion(
+            hitColliders,
+            targetPoint,
+            explosionRadius,
+            itemExplosionForce
+        );
+
+
         HashSet<IHealth> damagedTargets =
             new HashSet<IHealth>();
 
@@ -262,10 +285,8 @@ public class MinigunWeapon2 : WeaponBase, IAmmoWeapon
             if (col == null)
                 continue;
 
-
             IHealth health =
                 col.GetComponentInParent<IHealth>();
-
 
             if (health != null &&
                 !health.IsDead)
@@ -273,10 +294,10 @@ public class MinigunWeapon2 : WeaponBase, IAmmoWeapon
                 if (damagedTargets.Add(health))
                 {
                     CombatImpact.Apply(
-                    health,
-                    splashDamage,
-                    false,
-                    col.bounds.center - targetPoint
+                        health,
+                        splashDamage,
+                        false,
+                        col.bounds.center - targetPoint
                     );
                 }
             }

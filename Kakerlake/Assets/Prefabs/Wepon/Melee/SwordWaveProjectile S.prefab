@@ -64,6 +64,11 @@ MonoBehaviour:
     serializedVersion: 2
     m_Bits: 4294967295
   doorImpactSpeedMultiplier: 0.3
+  itemMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  itemImpactSpeed: 3
+  itemUpwardLift: 0.25
   hitEffectPrefab: {fileID: 6163372132465508053, guid: 57acce838ea6f6e40944edca6edca423, type: 3}
 --- !u!1 &4971724366152045810
 GameObject:

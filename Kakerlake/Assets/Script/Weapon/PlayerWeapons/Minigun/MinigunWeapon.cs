@@ -60,10 +60,14 @@ public class MinigunWeapon : WeaponBase, IAmmoWeapon
     [SerializeField] private LayerMask aimMask = ~0;
 
     [Header("Door Impact")]
-
     [Tooltip("미니건 한 발이 문에 전달하는 가상의 탄속")]
     [SerializeField]
     private float doorImpactSpeed = 45f;
+
+    [Header("Item Impact")]
+    [Tooltip("미니건 한 발이 아이템에 전달하는 가상의 탄속")]
+    [SerializeField]
+    private float itemImpactSpeed = 8f;
 
     // Runtime Variables
     private int currentAmmo;
@@ -95,7 +99,6 @@ public class MinigunWeapon : WeaponBase, IAmmoWeapon
 
         currentSpool = 0f;
 
-        // 장착 시 카메라 스크립트 연결
         if (PlayerCamera != null)
         {
             thirdPersonCam = PlayerCamera.GetComponent<ThirdPersonCamera>();
@@ -142,8 +145,6 @@ public class MinigunWeapon : WeaponBase, IAmmoWeapon
 
         float currentRequiredDelay = 1f / finalFireRate;
 
-        // ✨ 핵심 수정 포인트: 쿨타임 저축 버그 완벽 차단 ✨
-        // 타이머가 한 발 쏠 수 있는 딜레이 이상으로 과도하게 쌓여있다면 딱 한 발치로 깎아냅니다.
         if (fireCooldownTimer > currentRequiredDelay)
         {
             fireCooldownTimer = currentRequiredDelay;
@@ -166,8 +167,8 @@ public class MinigunWeapon : WeaponBase, IAmmoWeapon
     }
 
     private void Shoot(
-    float delay
-)
+        float delay
+    )
     {
         // =========================================================
         // Camera Recoil
@@ -182,15 +183,12 @@ public class MinigunWeapon : WeaponBase, IAmmoWeapon
                     currentSpool
                 );
 
-
             float kickThisShot =
                 currentKickPerSec *
                 delay;
 
-
             float kickPitch =
                 kickThisShot;
-
 
             float kickYaw =
                 UnityEngine.Random.Range(
@@ -199,13 +197,11 @@ public class MinigunWeapon : WeaponBase, IAmmoWeapon
                 ) *
                 horizontalKickRatio;
 
-
             thirdPersonCam.AddRecoil(
                 kickPitch,
                 kickYaw
             );
         }
-
 
         // =========================================================
         // 화면 중앙으로 Ray
@@ -220,9 +216,7 @@ public class MinigunWeapon : WeaponBase, IAmmoWeapon
                 )
             );
 
-
         Vector3 targetPoint;
-
 
         // =========================================================
         // Hit
@@ -249,13 +243,22 @@ public class MinigunWeapon : WeaponBase, IAmmoWeapon
             );
 
             // =====================================================
+            // 아이템 Raycast 명중
+            // =====================================================
+
+            ItemHitUtility.HitRaycast(
+                hit,
+                aimRay.direction,
+                itemImpactSpeed
+            );
+
+            // =====================================================
             // Enemy / NPC 공통 체력 검색
             // =====================================================
 
             IHealth health =
                 hit.collider
                     .GetComponentInParent<IHealth>();
-
 
             if (health != null &&
                 !health.IsDead)
@@ -264,14 +267,12 @@ public class MinigunWeapon : WeaponBase, IAmmoWeapon
                     PlayerStats.AttackPower *
                     damageMultiplier;
 
-
                 CombatImpact.Apply(
-                health,
-                finalDamage,
-                false,
-                aimRay.direction
+                    health,
+                    finalDamage,
+                    false,
+                    aimRay.direction
                 );
-
 
                 Debug.Log(
                     $"[Minigun] Hit : " +
@@ -280,11 +281,6 @@ public class MinigunWeapon : WeaponBase, IAmmoWeapon
                 );
             }
         }
-
-        // =========================================================
-        // 아무것도 안 맞은 경우
-        // =========================================================
-
         else
         {
             targetPoint =
@@ -292,7 +288,6 @@ public class MinigunWeapon : WeaponBase, IAmmoWeapon
                     maxAimDistance
                 );
         }
-
 
         // =========================================================
         // Trail
@@ -305,12 +300,10 @@ public class MinigunWeapon : WeaponBase, IAmmoWeapon
                 Quaternion.identity
             );
 
-
         trail.DrawTrail(
             firePoint.position,
             targetPoint
         );
-
 
         // =========================================================
         // Ammo
@@ -318,9 +311,7 @@ public class MinigunWeapon : WeaponBase, IAmmoWeapon
 
         currentAmmo--;
 
-
         NotifyAmmo();
-
 
         if (currentAmmo <= 0)
         {

@@ -66,6 +66,21 @@ public class SwordWaveProjectile : MonoBehaviour
     [SerializeField]
     private float doorImpactSpeedMultiplier = 1f;
 
+    [Header("Item Impact")]
+    [Tooltip("검기로 타격할 아이템(ItemPickup) 레이어")]
+    [SerializeField]
+    private LayerMask itemMask = ~0;
+
+    [Tooltip("검기가 아이템을 맞혔을 때 전달할 충격 속도")]
+    [Min(0f)]
+    [SerializeField]
+    private float itemImpactSpeed = 10f;
+
+    [Tooltip("검기에 맞은 아이템이 살짝 위로 떠오르는 비율")]
+    [Range(0f, 1f)]
+    [SerializeField]
+    private float itemUpwardLift = 0.25f;
+
     [Header("Optional VFX")]
     [Tooltip("(선택) 적중 시 생성할 타격 이펙트 프리팹")]
     [SerializeField]
@@ -82,7 +97,8 @@ public class SwordWaveProjectile : MonoBehaviour
     private float remainingDistanceAfterHit;
 
     private readonly HashSet<IHealth> hitTargets = new HashSet<IHealth>();
-    private readonly HashSet<DoorController> hitDoors = new HashSet<DoorController>(); // <- 추가
+    private readonly HashSet<DoorController> hitDoors = new HashSet<DoorController>();
+    private readonly HashSet<ItemPickup> hitItems = new HashSet<ItemPickup>();
 
     public void Launch(Vector3 direction, float damage, PlayerStats owner)
     {
@@ -103,6 +119,7 @@ public class SwordWaveProjectile : MonoBehaviour
         remainingDistanceAfterHit = extraTravelAfterFirstHit;
         hitTargets.Clear();
         hitDoors.Clear();
+        hitItems.Clear();
         isLaunched = true;
 
         // 발사 직후 영점 거리에 있는 적도 즉시 판정
@@ -157,8 +174,9 @@ public class SwordWaveProjectile : MonoBehaviour
                 if (hitPlayer != null && hitPlayer == ownerStats)
                     continue;
 
-                // 문은 벽처럼 검기를 막지 않고 베어 열면서 통과하도록 제외
-                if (col.GetComponentInParent<DoorController>() != null)
+                // 문과 아이템은 벽처럼 검기를 막지 않고 베어 넘기며 통과하도록 제외
+                if (col.GetComponentInParent<DoorController>() != null ||
+                    col.GetComponentInParent<ItemPickup>() != null)
                     continue;
 
                 if (wallHits[i].distance < nearestWallDist)
@@ -188,7 +206,7 @@ public class SwordWaveProjectile : MonoBehaviour
             ? QueryTriggerInteraction.Collide
             : QueryTriggerInteraction.Ignore;
 
-        LayerMask combinedMask = enemyMask | doorMask;
+        LayerMask combinedMask = enemyMask | doorMask | itemMask;
 
         Collider[] hits = Physics.OverlapBox(
             sweepCenter,
@@ -228,6 +246,7 @@ public class SwordWaveProjectile : MonoBehaviour
 
                 ApplyDamageWithinReach(hits, startPos, maxReachThisFrame);
                 ApplyDoorHitsWithinReach(hits, startPos, maxReachThisFrame);
+                ApplyItemHitsWithinReach(hits, startPos, maxReachThisFrame);
                 transform.position = startPos + moveDirection * maxReachThisFrame;
 
                 if (remainingDistanceAfterHit <= 0f || hitObstacle)
@@ -238,6 +257,7 @@ public class SwordWaveProjectile : MonoBehaviour
             }
 
             ApplyDoorHitsWithinReach(hits, startPos, stepDistance);
+            ApplyItemHitsWithinReach(hits, startPos, stepDistance);
             transform.position = endPos;
             if (hitObstacle)
             {
@@ -248,6 +268,7 @@ public class SwordWaveProjectile : MonoBehaviour
 
         ApplyDamageWithinReach(hits, startPos, stepDistance);
         ApplyDoorHitsWithinReach(hits, startPos, stepDistance);
+        ApplyItemHitsWithinReach(hits, startPos, stepDistance);
         transform.position = endPos;
         remainingDistanceAfterHit -= stepDistance;
 
@@ -315,6 +336,38 @@ public class SwordWaveProjectile : MonoBehaviour
 
             Vector3 impactVelocity = moveDirection * (speed * doorImpactSpeedMultiplier);
             door.HitByProjectile(impactVelocity, closestPoint);
+        }
+    }
+
+    private void ApplyItemHitsWithinReach(Collider[] hits, Vector3 startPos, float maxForwardReach)
+    {
+        if (itemImpactSpeed <= 0f)
+            return;
+
+        float reachLimit = maxForwardReach + (hitboxSize.z * 0.5f);
+        Vector3 impactDirection = (moveDirection + Vector3.up * itemUpwardLift).normalized;
+        Vector3 impactVelocity = impactDirection * itemImpactSpeed;
+
+        for (int i = 0; i < hits.Length; i++)
+        {
+            Collider col = hits[i];
+            if (col == null || col.isTrigger)
+                continue;
+
+            ItemPickup item = col.GetComponentInParent<ItemPickup>();
+            if (item == null)
+                continue;
+
+            Vector3 closestPoint = GetClosestPointSafe(col, startPos);
+            float forwardDist = Vector3.Dot(closestPoint - startPos, moveDirection);
+
+            if (forwardDist > reachLimit)
+                continue;
+
+            if (!hitItems.Add(item))
+                continue;
+
+            ItemHitUtility.HitProjectile(col, impactVelocity, closestPoint);
         }
     }
 

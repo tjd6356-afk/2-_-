@@ -50,6 +50,21 @@ public class RocketProjectile : MonoBehaviour
 
 
     // =========================================================
+    // Item Impact
+    // =========================================================
+
+    [Header("Item Impact")]
+
+    [Tooltip("로켓 폭발 시 범위 내 아이템을 날려 보내는 힘")]
+    [SerializeField]
+    private float itemExplosionForce = 18f;
+
+    [Tooltip("아이템이 위로 솟구치는 정도 (0 = 수평, 0.45 = 대각선 위로 튕김)")]
+    [SerializeField]
+    private float itemExplosionUpwardsModifier = 0.45f;
+
+
+    // =========================================================
     // Effect
     // =========================================================
 
@@ -283,6 +298,18 @@ public class RocketProjectile : MonoBehaviour
 
 
         // =====================================================
+        // 아이템의 상호작용(줍기) Trigger 무시
+        // =====================================================
+
+        if (hitCollider != null &&
+            hitCollider.isTrigger &&
+            ItemHitUtility.IsItem(hitCollider))
+        {
+            return;
+        }
+
+
+        // =====================================================
         // 회전문 / 미닫이문 직접 명중
         // =====================================================
 
@@ -295,6 +322,20 @@ public class RocketProjectile : MonoBehaviour
                 hitCollider,
                 rocketVelocity,
                 hitPoint))
+        {
+            Explode();
+
+            return;
+        }
+
+
+        // =====================================================
+        // 아이템 직접 명중 시 즉시 폭발
+        // =====================================================
+
+        if (hitCollider != null &&
+            !hitCollider.isTrigger &&
+            ItemHitUtility.IsItem(hitCollider))
         {
             Explode();
 
@@ -390,6 +431,20 @@ public class RocketProjectile : MonoBehaviour
             hitColliders,
             transform.position,
             explosionRadius,
+            owner
+        );
+
+
+        // =====================================================
+        // 폭발 범위 내 모든 아이템 충격 적용
+        // =====================================================
+
+        ItemHitUtility.HitExplosion(
+            hitColliders,
+            transform.position,
+            explosionRadius,
+            itemExplosionForce,
+            itemExplosionUpwardsModifier,
             owner
         );
 

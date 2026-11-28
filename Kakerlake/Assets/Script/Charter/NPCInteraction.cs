@@ -88,12 +88,18 @@ public class NPCInteraction : MonoBehaviour
 
 
         // ==========================================
-        // E키
+        // E키 (물건 줍기가 최우선 순위이므로 아이템이 범위 안에 있으면 대화 양보)
         // ==========================================
 
         if (Keyboard.current != null &&
             Keyboard.current.eKey.wasPressedThisFrame)
         {
+            if (ItemPickup.HasAvailablePickup ||
+                ItemPickup.ConsumedInteractThisFrame)
+            {
+                return;
+            }
+
             StartConversation();
 
             return;
@@ -163,6 +169,11 @@ public class NPCInteraction : MonoBehaviour
         {
             return;
         }
+
+
+        // NPC 프리팹 내부의 아이템(ItemPickup)을 클릭한 경우는 대화로 처리하지 않음
+        if (hit.collider.GetComponentInParent<ItemPickup>() != null)
+            return;
 
 
         Transform hitTransform =

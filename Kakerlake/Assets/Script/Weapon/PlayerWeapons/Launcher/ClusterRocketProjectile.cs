@@ -15,11 +15,18 @@ public class ClusterRocketProjectile : MonoBehaviour
     [SerializeField] private float explosionRadius = 4f;
     [SerializeField] private float autoExplodeTime = 2f;
 
+    [Header("Item Impact")]
+    [Tooltip("모탄 폭발 시 범위 내 아이템을 밀어내는 힘")]
+    [SerializeField] private float itemExplosionForce = 12f;
+
+    [Tooltip("아이템이 위로 튀어 오르는 비율")]
+    [SerializeField] private float itemExplosionUpwardsModifier = 0.35f;
+
     [Header("Effect")]
     [SerializeField] private GameObject explosionVFX;
 
     // =========================================================
-    // ✨ 클러스터 폭탄(자탄) 세팅 ✨
+    // 클러스터 폭탄(자탄) 세팅
     // =========================================================
     [Header("Cluster Settings")]
     [Tooltip("분수처럼 뿜어질 자탄 프리팹")]
@@ -79,18 +86,16 @@ public class ClusterRocketProjectile : MonoBehaviour
     }
 
     private void OnTriggerEnter(
-    Collider other
-)
+        Collider other
+    )
     {
         if (other == null)
             return;
-
 
         Vector3 hitPoint =
             other.ClosestPoint(
                 transform.position
             );
-
 
         CheckImpact(
             other.gameObject,
@@ -99,7 +104,6 @@ public class ClusterRocketProjectile : MonoBehaviour
         );
     }
 
-
     private void OnCollisionEnter(
         Collision collision
     )
@@ -107,12 +111,10 @@ public class ClusterRocketProjectile : MonoBehaviour
         if (collision == null)
             return;
 
-
         Vector3 hitPoint =
             collision.contactCount > 0
             ? collision.GetContact(0).point
             : transform.position;
-
 
         CheckImpact(
             collision.gameObject,
@@ -122,17 +124,16 @@ public class ClusterRocketProjectile : MonoBehaviour
     }
 
     private void CheckImpact(
-    GameObject hitObject,
-    Collider hitCollider,
-    Vector3 hitPoint
-)
+        GameObject hitObject,
+        Collider hitCollider,
+        Vector3 hitPoint
+    )
     {
         if (hasExploded ||
             hitObject == null)
         {
             return;
         }
-
 
         // ==========================================
         // 발사자 자신 제외
@@ -149,18 +150,16 @@ public class ClusterRocketProjectile : MonoBehaviour
             }
         }
 
-
         // =====================================================
-        // 상호작용 Trigger 제외
+        // 상호작용 Trigger 제외 (문 / 아이템 줍기 영역)
         // =====================================================
 
         if (hitCollider != null &&
             hitCollider.isTrigger &&
-            DoorHitUtility.IsDoor(hitCollider))
+            (DoorHitUtility.IsDoor(hitCollider) || ItemHitUtility.IsItem(hitCollider)))
         {
             return;
         }
-
 
         // =====================================================
         // 회전문 / 미닫이문 직접 명중
@@ -170,17 +169,26 @@ public class ClusterRocketProjectile : MonoBehaviour
             transform.forward *
             currentSpeed;
 
-
         if (DoorHitUtility.HitProjectile(
                 hitCollider,
                 rocketVelocity,
                 hitPoint))
         {
             Explode();
-
             return;
         }
 
+        // =====================================================
+        // 아이템 본체 직접 명중 시 폭발
+        // =====================================================
+
+        if (hitCollider != null &&
+            !hitCollider.isTrigger &&
+            ItemHitUtility.IsItem(hitCollider))
+        {
+            Explode();
+            return;
+        }
 
         // ==========================================
         // Health / 지정 Tag
@@ -211,18 +219,25 @@ public class ClusterRocketProjectile : MonoBehaviour
             Destroy(vfx, 1f);
         }
 
-        // 2. 메인 폭발 데미지
+        // 2. 메인 폭발 범위 탐색 및 아이템 충격 적용
         Collider[] hitColliders = Physics.OverlapSphere(transform.position, explosionRadius);
-        HashSet<IHealth> damagedTargets = new HashSet<IHealth>();
 
+        ItemHitUtility.HitExplosion(
+            hitColliders,
+            transform.position,
+            explosionRadius,
+            itemExplosionForce,
+            itemExplosionUpwardsModifier,
+            owner
+        );
+
+        HashSet<IHealth> damagedTargets = new HashSet<IHealth>();
         HashSet<DoorController> affectedDoors = new HashSet<DoorController>();
 
-        foreach (
-        Collider hit in hitColliders)
+        foreach (Collider hit in hitColliders)
         {
             if (hit == null)
                 continue;
-
 
             // ==========================================
             // 발사자 제외
@@ -239,14 +254,12 @@ public class ClusterRocketProjectile : MonoBehaviour
                 continue;
             }
 
-
             // =====================================================
             // Door 폭발 충격
             // =====================================================
 
             DoorController door =
                 hit.GetComponentInParent<DoorController>();
-
 
             if (door != null &&
                 affectedDoors.Add(door))
@@ -255,7 +268,6 @@ public class ClusterRocketProjectile : MonoBehaviour
                     hit.ClosestPoint(
                         transform.position
                     );
-
 
                 if (
                     (
@@ -269,13 +281,11 @@ public class ClusterRocketProjectile : MonoBehaviour
                         hit.bounds.center;
                 }
 
-
                 float distance =
                     Vector3.Distance(
                         transform.position,
                         doorHitPoint
                     );
-
 
                 float strength =
                     1f -
@@ -287,14 +297,12 @@ public class ClusterRocketProjectile : MonoBehaviour
                         )
                     );
 
-
                 door.HitByExplosion(
                     transform.position,
                     doorHitPoint,
                     strength
                 );
             }
-
 
             // =====================================================
             // 기존 Damage
@@ -303,27 +311,19 @@ public class ClusterRocketProjectile : MonoBehaviour
             IHealth health =
                 hit.GetComponentInParent<IHealth>();
 
-
             if (health == null ||
                 health.IsDead)
             {
                 continue;
             }
 
-
             if (damagedTargets.Add(
                     health))
             {
-                // =====================================================
-                // 폭발 방향 기반 피격 연출
-                // =====================================================
-
                 Vector3 explosionDirection =
                     hit.bounds.center -
                     transform.position;
 
-
-                // 플레이어가 사용한 폭발 무기인지 확인
                 if (owner != null &&
                     owner.GetComponentInParent<PlayerStats>() != null)
                 {
@@ -342,7 +342,7 @@ public class ClusterRocketProjectile : MonoBehaviour
         }
 
         // =====================================================
-        // ✨ 3. 자탄(Cluster Bombs) 분수처럼 흩뿌리기 ✨
+        // 3. 자탄(Cluster Bombs) 분수처럼 흩뿌리기
         // =====================================================
         if (clusterPrefab != null)
         {
@@ -352,11 +352,8 @@ public class ClusterRocketProjectile : MonoBehaviour
                 ClusterBomb bomb = Instantiate(clusterPrefab, spawnPos, Quaternion.identity);
 
                 float subDamage = damage * clusterDamageMultiplier;
-
-                // ✨ 수정됨: 최소~최대 사이의 랜덤한 폭발력을 계산하여 전달 ✨
                 float randomForce = Random.Range(minClusterEjectForce, maxClusterEjectForce);
 
-                // 퍼짐 정도(horizontalSpread)도 같이 넘겨줍니다.
                 bomb.InitializeAndEject(subDamage, owner, impactTags, randomForce, horizontalSpread);
             }
         }

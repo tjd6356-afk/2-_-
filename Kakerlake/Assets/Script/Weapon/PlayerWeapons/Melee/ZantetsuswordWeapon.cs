@@ -89,7 +89,6 @@ public class ZantetsuswordWeapon : WeaponBase
     [SerializeField]
     private LayerMask enemyMask = ~0;
 
-    // ▼ 아래 두 변수만 새로 추가
     [Tooltip("근접 공격으로 타격할 문(DoorController) 레이어")]
     [SerializeField]
     private LayerMask doorMask = ~0;
@@ -97,6 +96,15 @@ public class ZantetsuswordWeapon : WeaponBase
     [Tooltip("문 타격 시 전달할 충격 속도 (0 이하이면 DoorController 기본값 사용)")]
     [SerializeField]
     private float doorImpactSpeed = 30f;
+
+    [Header("Item Impact")]
+    [Tooltip("근접 공격으로 타격할 아이템(ItemPickup) 레이어")]
+    [SerializeField]
+    private LayerMask itemMask = ~0;
+
+    [Tooltip("근접 타격 시 아이템에 전달할 충격 속도")]
+    [SerializeField]
+    private float itemImpactSpeed = 7f;
 
     [Tooltip("적의 Is Trigger 콜라이더도 근접 공격으로 타격할지 여부")]
     [SerializeField]
@@ -1008,7 +1016,7 @@ public class ZantetsuswordWeapon : WeaponBase
             ? QueryTriggerInteraction.Collide
             : QueryTriggerInteraction.Ignore;
 
-        LayerMask combinedMask = enemyMask | doorMask;
+        LayerMask combinedMask = enemyMask | doorMask | itemMask;
 
         Collider[] hits = Physics.OverlapBox(
             boxCenter,
@@ -1020,9 +1028,11 @@ public class ZantetsuswordWeapon : WeaponBase
 
         float swingHorizontalSign = toLeft ? -1f : 1f;
         Vector3 doorHitDirection = (dir + rightAxis * (swingHorizontalSign * 0.45f)).normalized;
+        Vector3 itemHitVelocity = (doorHitDirection + Vector3.up * 0.25f).normalized * itemImpactSpeed;
 
         HashSet<IHealth> hitTargets = new HashSet<IHealth>();
         HashSet<DoorController> hitDoors = new HashSet<DoorController>();
+        HashSet<ItemPickup> hitItems = new HashSet<ItemPickup>();
         int validHitCount = 0;
 
         foreach (Collider hit in hits)
@@ -1049,7 +1059,25 @@ public class ZantetsuswordWeapon : WeaponBase
                 }
             }
 
-            // 2. 적/체력 대상 타격 처리
+            // 2. 아이템(ItemPickup) 타격 처리 (아이템 줍기용 Trigger 콜라이더는 제외)
+            ItemPickup item = hit.GetComponentInParent<ItemPickup>();
+            if (item != null)
+            {
+                if (!hit.isTrigger && hitItems.Add(item))
+                {
+                    Vector3 hitPoint = GetClosestPointSafe(hit, boxCenter);
+                    if (ItemHitUtility.HitProjectile(hit, itemHitVelocity, hitPoint))
+                    {
+                        validHitCount++;
+
+                        if (debugMeleeHitLog)
+                            Debug.Log($"[근접 판정] 아이템 '{item.name}' 타격 완료");
+                    }
+                }
+                continue;
+            }
+
+            // 3. 적/체력 대상 타격 처리
             PlayerStats hitPlayer = hit.GetComponentInParent<PlayerStats>();
             if (hitPlayer != null && hitPlayer == PlayerStats)
                 continue;
@@ -1073,10 +1101,10 @@ public class ZantetsuswordWeapon : WeaponBase
             }
 
             CombatImpact.Apply(
-            health,
-            damage,
-            WeaponType.Melee,
-            doorHitDirection
+                health,
+                damage,
+                WeaponType.Melee,
+                doorHitDirection
             );
             validHitCount++;
 

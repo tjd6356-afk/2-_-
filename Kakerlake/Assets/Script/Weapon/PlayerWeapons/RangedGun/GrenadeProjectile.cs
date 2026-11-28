@@ -10,6 +10,13 @@ public class GrenadeProjectile : MonoBehaviour
     [SerializeField] private float explosionRadius = 4f;
     [SerializeField] private GameObject explosionVFX;
 
+    [Header("Item Impact")]
+    [Tooltip("수류탄 폭발 시 범위 내 아이템을 날려 보내는 힘")]
+    [SerializeField] private float itemExplosionForce = 15f;
+
+    [Tooltip("아이템이 위로 솟구치는 비율 (0 = 수평, 0.4 = 대각선 위로 튕김)")]
+    [SerializeField] private float itemExplosionUpwardsModifier = 0.4f;
+
 
     private float damage;
     private GameObject owner;
@@ -32,7 +39,7 @@ public class GrenadeProjectile : MonoBehaviour
 
 
         rb.interpolation =
-        RigidbodyInterpolation.Interpolate;
+            RigidbodyInterpolation.Interpolate;
 
         rb.collisionDetectionMode =
             CollisionDetectionMode.Continuous;
@@ -62,8 +69,8 @@ public class GrenadeProjectile : MonoBehaviour
     }
 
     private void OnCollisionEnter(
-    Collision collision
-)
+        Collision collision
+    )
     {
         if (hasImpacted ||
             hasExploded)
@@ -89,7 +96,7 @@ public class GrenadeProjectile : MonoBehaviour
 
 
         // =====================================================
-        // 회전문 / 미닫이문 충돌
+        // 회전문 / 미닫이문 및 아이템 직접 충돌
         // =====================================================
 
         Vector3 grenadeVelocity =
@@ -105,6 +112,12 @@ public class GrenadeProjectile : MonoBehaviour
 
 
         DoorHitUtility.HitProjectile(
+            collision.collider,
+            grenadeVelocity,
+            hitPoint
+        );
+
+        ItemHitUtility.HitProjectile(
             collision.collider,
             grenadeVelocity,
             hitPoint
@@ -148,10 +161,19 @@ public class GrenadeProjectile : MonoBehaviour
             }
         }
 
-        // 2. 광역 데미지 판정 (HashSet으로 중복 피격 방지)
+        // 2. 광역 범위 탐색 및 아이템 폭발 충격 적용
         Collider[] hitColliders = Physics.OverlapSphere(transform.position, explosionRadius);
-        HashSet<IHealth> damagedTargets = new HashSet<IHealth>();
 
+        ItemHitUtility.HitExplosion(
+            hitColliders,
+            transform.position,
+            explosionRadius,
+            itemExplosionForce,
+            itemExplosionUpwardsModifier,
+            owner
+        );
+
+        HashSet<IHealth> damagedTargets = new HashSet<IHealth>();
         HashSet<DoorController> affectedDoors = new HashSet<DoorController>();
 
         foreach (Collider hit in hitColliders)

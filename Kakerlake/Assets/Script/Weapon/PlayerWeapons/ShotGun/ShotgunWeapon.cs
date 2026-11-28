@@ -65,10 +65,14 @@ public class ShotgunWeapon : WeaponBase, IAmmoWeapon
     [SerializeField] private LayerMask aimMask = ~0;
 
     [Header("Door Impact")]
-
     [Tooltip("산탄 한 발이 문에 전달하는 가상의 탄속")]
     [SerializeField]
     private float doorImpactSpeedPerPellet = 10f;
+
+    [Header("Item Impact")]
+    [Tooltip("산탄 한 발이 아이템에 전달하는 가상의 탄속")]
+    [SerializeField]
+    private float itemImpactSpeedPerPellet = 3.5f;
 
     // =========================================================
     // Runtime Variables
@@ -213,7 +217,7 @@ public class ShotgunWeapon : WeaponBase, IAmmoWeapon
 
         List<Vector2> pelletOffsets = GenerateAntiClumpOffsets(currentSpreadRadius);
 
-        // ✨ 데미지 합산용 딕셔너리 (이번 발사에서 맞은 대상과 누적 데미지 기록) ✨
+        // 데미지 합산용 딕셔너리 (이번 발사에서 맞은 대상과 누적 데미지 기록)
         Dictionary<IHealth, float> damageMap = new Dictionary<IHealth, float>();
 
         // 3. 산탄 발사 (레이캐스트 계산)
@@ -230,11 +234,11 @@ public class ShotgunWeapon : WeaponBase, IAmmoWeapon
             Vector3 targetPoint;
 
             if (Physics.Raycast(
-            pelletRay,
-            out RaycastHit hit,
-            maxAimDistance,
-            aimMask,
-            QueryTriggerInteraction.Ignore))
+                pelletRay,
+                out RaycastHit hit,
+                maxAimDistance,
+                aimMask,
+                QueryTriggerInteraction.Ignore))
             {
                 targetPoint =
                     hit.point;
@@ -252,6 +256,17 @@ public class ShotgunWeapon : WeaponBase, IAmmoWeapon
 
 
                 // =====================================================
+                // 산탄의 아이템 명중
+                // =====================================================
+
+                ItemHitUtility.HitRaycast(
+                    hit,
+                    spreadDirection,
+                    itemImpactSpeedPerPellet
+                );
+
+
+                // =====================================================
                 // Enemy / NPC Damage
                 // =====================================================
 
@@ -263,9 +278,6 @@ public class ShotgunWeapon : WeaponBase, IAmmoWeapon
                 if (targetHealth != null &&
                     !targetHealth.IsDead)
                 {
-                    // 즉시 데미지를 주는 게 아니라
-                    // 같은 대상에게 맞은 Pellet Damage를 합산
-
                     if (damageMap.ContainsKey(
                             targetHealth))
                     {
@@ -292,7 +304,7 @@ public class ShotgunWeapon : WeaponBase, IAmmoWeapon
             trail.DrawTrail(firePoint.position, targetPoint);
         }
 
-        // ✨ 4. 누적된 데미지를 대상별로 딱 한 번씩만 일괄 적용 ✨
+        // 4. 누적된 데미지를 대상별로 딱 한 번씩만 일괄 적용
         foreach (var kvp in damageMap)
         {
             CombatImpact.Apply(
