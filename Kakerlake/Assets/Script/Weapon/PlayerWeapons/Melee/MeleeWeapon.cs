@@ -628,7 +628,12 @@ public class MeleeWeapon : WeaponBase
             if (health.IsDead)
                 continue;
 
-            health.TakeDamage(damage);
+            CombatImpact.Apply(
+            health,
+            damage,
+            WeaponType.Melee,
+            doorHitDirection
+            );
         }
     }
 

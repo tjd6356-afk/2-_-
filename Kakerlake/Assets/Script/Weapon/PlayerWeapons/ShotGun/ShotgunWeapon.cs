@@ -295,7 +295,12 @@ public class ShotgunWeapon : WeaponBase, IAmmoWeapon
         // ✨ 4. 누적된 데미지를 대상별로 딱 한 번씩만 일괄 적용 ✨
         foreach (var kvp in damageMap)
         {
-            kvp.Key.TakeDamage(kvp.Value);
+            CombatImpact.Apply(
+                kvp.Key,
+                kvp.Value,
+                false,
+                centerRay.direction
+            );
         }
 
         // 5. 발사 즉시 조준 진행도 초기화

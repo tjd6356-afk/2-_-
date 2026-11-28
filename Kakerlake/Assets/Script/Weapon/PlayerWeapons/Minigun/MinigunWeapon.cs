@@ -265,8 +265,11 @@ public class MinigunWeapon : WeaponBase, IAmmoWeapon
                     damageMultiplier;
 
 
-                health.TakeDamage(
-                    finalDamage
+                CombatImpact.Apply(
+                health,
+                finalDamage,
+                false,
+                aimRay.direction
                 );
 
 

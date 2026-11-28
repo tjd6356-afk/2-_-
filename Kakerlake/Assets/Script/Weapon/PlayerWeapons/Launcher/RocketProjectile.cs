@@ -505,9 +505,30 @@ public class RocketProjectile : MonoBehaviour
             }
 
 
-            health.TakeDamage(
-                damage
-            );
+            // =====================================================
+            // 폭발 방향 기반 피격 연출
+            // =====================================================
+
+            Vector3 explosionDirection =
+                hit.bounds.center -
+                transform.position;
+
+
+            // 플레이어가 사용한 폭발 무기인지 확인
+            if (owner != null &&
+                owner.GetComponentInParent<PlayerStats>() != null)
+            {
+                CombatImpact.Apply(
+                    health,
+                    damage,
+                    false,
+                    explosionDirection
+                );
+            }
+            else
+            {
+                health.TakeDamage(damage);
+            }
 
 
             Debug.Log(

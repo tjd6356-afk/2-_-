@@ -1035,7 +1035,12 @@ public class ZantetsuswordWeapon : WeaponBase
                 continue;
             }
 
-            health.TakeDamage(damage);
+            CombatImpact.Apply(
+            health,
+            damage,
+            WeaponType.Melee,
+            doorHitDirection
+            );
             validHitCount++;
 
             if (debugMeleeHitLog)

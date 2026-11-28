@@ -207,7 +207,12 @@ public class MinigunWeapon2 : WeaponBase, IAmmoWeapon
             {
                 // 직격 데미지 배율(directDamageMultiplier) 적용
                 float directDamage = PlayerStats.AttackPower * directDamageMultiplier;
-                directHitTarget.TakeDamage(directDamage);
+                CombatImpact.Apply(
+                directHitTarget,
+                directDamage,
+                false,
+                aimRay.direction
+                );
 
                 // Debug.Log($"[Explosive Minigun] Direct Hit! Damage: {directDamage}");
             }
@@ -267,8 +272,11 @@ public class MinigunWeapon2 : WeaponBase, IAmmoWeapon
             {
                 if (damagedTargets.Add(health))
                 {
-                    health.TakeDamage(
-                        splashDamage
+                    CombatImpact.Apply(
+                    health,
+                    splashDamage,
+                    false,
+                    col.bounds.center - targetPoint
                     );
                 }
             }

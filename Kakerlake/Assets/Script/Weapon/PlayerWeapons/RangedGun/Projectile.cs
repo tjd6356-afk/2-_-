@@ -13,6 +13,7 @@ public class Projectile : MonoBehaviour
     // 이 총알을 발사한 캐릭터
     private GameObject owner;
 
+    private Vector3 launchDirection;
 
     public float Damage => damage;
 
@@ -44,6 +45,7 @@ public class Projectile : MonoBehaviour
     {
         direction.Normalize();
 
+        launchDirection = direction;
 
         damage =
             projectileDamage;
@@ -159,8 +161,11 @@ public class Projectile : MonoBehaviour
 
             if (health != null)
             {
-                health.TakeDamage(
-                    damage
+                CombatImpact.Apply(
+                health,
+                damage,
+                false,
+                launchDirection
                 );
             }
         }
