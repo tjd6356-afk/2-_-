@@ -44,10 +44,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d404e11ff53f73243bdf8f92d41c23bf, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CombatHitStop
-  meleeDuration: 0.12
+  meleeDuration: 0.08
   meleeTimeScale: 0.05
   meleeCooldown: 0.12
   enableWeakHitStop: 1
   weakDuration: 0.025
-  weakTimeScale: 0.75
+  weakTimeScale: 0.5
   weakCooldown: 0.18

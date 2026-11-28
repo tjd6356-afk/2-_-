@@ -290,8 +290,8 @@ MonoBehaviour:
   meleeLiftSpeed: 3
   meleeStunTime: 0.55
   meleeDamping: 0.6
-  weakPushSpeed: 2.5
-  weakStunTime: 0.12
+  weakPushSpeed: 20
+  weakStunTime: 0.35
   weakDamping: 7
   weakRepeatInterval: 0.18
   gravityDuringHit: 1
