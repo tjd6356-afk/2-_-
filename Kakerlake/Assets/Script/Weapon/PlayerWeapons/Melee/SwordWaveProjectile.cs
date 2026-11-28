@@ -99,6 +99,7 @@ public class SwordWaveProjectile : MonoBehaviour
     private readonly HashSet<IHealth> hitTargets = new HashSet<IHealth>();
     private readonly HashSet<DoorController> hitDoors = new HashSet<DoorController>();
     private readonly HashSet<ItemPickup> hitItems = new HashSet<ItemPickup>();
+    private readonly HashSet<NPCGimmickTarget> hitGimmickTargets = new HashSet<NPCGimmickTarget>();
 
     public void Launch(Vector3 direction, float damage, PlayerStats owner)
     {
@@ -120,6 +121,7 @@ public class SwordWaveProjectile : MonoBehaviour
         hitTargets.Clear();
         hitDoors.Clear();
         hitItems.Clear();
+        hitGimmickTargets.Clear();
         isLaunched = true;
 
         // 발사 직후 영점 거리에 있는 적도 즉시 판정
@@ -176,7 +178,8 @@ public class SwordWaveProjectile : MonoBehaviour
 
                 // 문과 아이템은 벽처럼 검기를 막지 않고 베어 넘기며 통과하도록 제외
                 if (col.GetComponentInParent<DoorController>() != null ||
-                    col.GetComponentInParent<ItemPickup>() != null)
+                    col.GetComponentInParent<ItemPickup>() != null ||
+                    col.GetComponentInParent<NPCGimmickTarget>() != null)
                     continue;
 
                 if (wallHits[i].distance < nearestWallDist)
@@ -226,7 +229,7 @@ public class SwordWaveProjectile : MonoBehaviour
                 if (!TryGetValidTarget(hits[i], out _))
                     continue;
 
-                Vector3 closestPoint = hits[i].ClosestPoint(startPos);
+                Vector3 closestPoint = GetClosestPointSafe(hits[i], startPos);
                 float forwardDist = Mathf.Clamp(Vector3.Dot(closestPoint - startPos, moveDirection), 0f, stepDistance);
 
                 if (forwardDist < firstHitForwardDist)
@@ -246,6 +249,7 @@ public class SwordWaveProjectile : MonoBehaviour
 
                 ApplyDamageWithinReach(hits, startPos, maxReachThisFrame);
                 ApplyDoorHitsWithinReach(hits, startPos, maxReachThisFrame);
+                ApplyGimmickHitsWithinReach(hits, startPos, maxReachThisFrame);
                 ApplyItemHitsWithinReach(hits, startPos, maxReachThisFrame);
                 transform.position = startPos + moveDirection * maxReachThisFrame;
 
@@ -257,6 +261,7 @@ public class SwordWaveProjectile : MonoBehaviour
             }
 
             ApplyDoorHitsWithinReach(hits, startPos, stepDistance);
+            ApplyGimmickHitsWithinReach(hits, startPos, stepDistance);
             ApplyItemHitsWithinReach(hits, startPos, stepDistance);
             transform.position = endPos;
             if (hitObstacle)
@@ -268,6 +273,7 @@ public class SwordWaveProjectile : MonoBehaviour
 
         ApplyDamageWithinReach(hits, startPos, stepDistance);
         ApplyDoorHitsWithinReach(hits, startPos, stepDistance);
+        ApplyGimmickHitsWithinReach(hits, startPos, stepDistance);
         ApplyItemHitsWithinReach(hits, startPos, stepDistance);
         transform.position = endPos;
         remainingDistanceAfterHit -= stepDistance;
@@ -287,7 +293,7 @@ public class SwordWaveProjectile : MonoBehaviour
             if (!TryGetValidTarget(hits[i], out IHealth health))
                 continue;
 
-            Vector3 closestPoint = hits[i].ClosestPoint(startPos);
+            Vector3 closestPoint = GetClosestPointSafe(hits[i], startPos);
             float forwardDist = Vector3.Dot(closestPoint - startPos, moveDirection);
 
             if (forwardDist > reachLimit)
@@ -336,6 +342,38 @@ public class SwordWaveProjectile : MonoBehaviour
 
             Vector3 impactVelocity = moveDirection * (speed * doorImpactSpeedMultiplier);
             door.HitByProjectile(impactVelocity, closestPoint);
+        }
+    }
+
+    private void ApplyGimmickHitsWithinReach(Collider[] hits, Vector3 startPos, float maxForwardReach)
+    {
+        float reachLimit = maxForwardReach + (hitboxSize.z * 0.5f);
+
+        for (int i = 0; i < hits.Length; i++)
+        {
+            Collider col = hits[i];
+            if (col == null || col.isTrigger)
+                continue;
+
+            NPCGimmickTarget gimmickTarget = col.GetComponentInParent<NPCGimmickTarget>();
+            if (gimmickTarget == null)
+                continue;
+
+            Vector3 closestPoint = GetClosestPointSafe(col, startPos);
+            float forwardDist = Vector3.Dot(closestPoint - startPos, moveDirection);
+
+            if (forwardDist > reachLimit)
+                continue;
+
+            if (!hitGimmickTargets.Add(gimmickTarget))
+                continue;
+
+            gimmickTarget.TakeDamage(baseDamage);
+
+            if (hitEffectPrefab != null)
+            {
+                Instantiate(hitEffectPrefab, closestPoint, Quaternion.LookRotation(-moveDirection));
+            }
         }
     }
 
@@ -394,6 +432,10 @@ public class SwordWaveProjectile : MonoBehaviour
 
         health = col.GetComponentInParent<IHealth>();
         if (health == null || health.IsDead)
+            return false;
+
+        // NPCGimmickTarget은 검기 소멸 카운트를 소모하지 않고 별도 통과 타격으로 처리
+        if (health is NPCGimmickTarget)
             return false;
 
         return true;

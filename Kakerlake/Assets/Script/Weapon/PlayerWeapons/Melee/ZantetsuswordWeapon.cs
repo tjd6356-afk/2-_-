@@ -381,8 +381,6 @@ public class ZantetsuswordWeapon : WeaponBase
         if (!isEquipped || PlayerStats == null || Mouse.current == null)
             return;
 
-
-
         bool wantSheath = Mouse.current.rightButton.isPressed && !PlayerStats.IsDead;
 
         if (wantSheath)
@@ -1059,25 +1057,22 @@ public class ZantetsuswordWeapon : WeaponBase
                 }
             }
 
-            // 2. 아이템(ItemPickup) 타격 처리 (아이템 줍기용 Trigger 콜라이더는 제외)
+            // 2. 아이템(ItemPickup) 물리 밀치기 처리
+            // (NPCGimmickTarget 같은 IHealth가 함께 붙어 있을 수 있으므로 continue 하지 않고 아래 판정도 진행)
             ItemPickup item = hit.GetComponentInParent<ItemPickup>();
-            if (item != null)
+            if (item != null && !hit.isTrigger && hitItems.Add(item))
             {
-                if (!hit.isTrigger && hitItems.Add(item))
+                Vector3 hitPoint = GetClosestPointSafe(hit, boxCenter);
+                if (ItemHitUtility.HitProjectile(hit, itemHitVelocity, hitPoint))
                 {
-                    Vector3 hitPoint = GetClosestPointSafe(hit, boxCenter);
-                    if (ItemHitUtility.HitProjectile(hit, itemHitVelocity, hitPoint))
-                    {
-                        validHitCount++;
+                    validHitCount++;
 
-                        if (debugMeleeHitLog)
-                            Debug.Log($"[근접 판정] 아이템 '{item.name}' 타격 완료");
-                    }
+                    if (debugMeleeHitLog)
+                        Debug.Log($"[근접 판정] 아이템 '{item.name}' 물리 타격 완료");
                 }
-                continue;
             }
 
-            // 3. 적/체력 대상 타격 처리
+            // 3. 적/체력 및 NPCGimmickTarget 타격 처리
             PlayerStats hitPlayer = hit.GetComponentInParent<PlayerStats>();
             if (hitPlayer != null && hitPlayer == PlayerStats)
                 continue;
@@ -1085,7 +1080,7 @@ public class ZantetsuswordWeapon : WeaponBase
             IHealth health = hit.GetComponentInParent<IHealth>();
             if (health == null)
             {
-                if (debugMeleeHitLog)
+                if (item == null && debugMeleeHitLog)
                     Debug.Log($"[근접 판정] 콜라이더 '{hit.name}'(Layer: {LayerMask.LayerToName(hit.gameObject.layer)})는 잡혔지만 IHealth가 없음");
                 continue;
             }

@@ -19,29 +19,38 @@ public class NPCGimmickTarget : MonoBehaviour, IHealth
     // =========================================================
 
     [Header("Gimmick Settings (기능 ON/OFF)")]
-    [Tooltip("이 아이템을 수집(훔치기)했을 때 NPC 훔치기 반응 다이얼로그를 출력할지 여부")]
+    [Tooltip("이 아이템을 수집(훔치기)했을 때 NPC 훔치기 반응을 처리할지 여부")]
     [SerializeField]
     private bool enableStealReaction = true;
 
-    [Tooltip("이 아이템/오브젝트를 무기로 타격했을 때 NPC 훼손 반응 다이얼로그를 출력할지 여부")]
+    [Tooltip("이 아이템/오브젝트를 무기로 타격했을 때 NPC 훼손 반응을 처리할지 여부")]
     [SerializeField]
     private bool enableDamageReaction = true;
 
-    [Tooltip("체크 시 훼손 다이얼로그는 최초 1회 타격 때만 출력 (해제 시 때릴 때마다 출력)")]
+    [Tooltip("체크 시 훼손 반응은 최초 1회 타격 때만 발생 (해제 시 때릴 때마다 발생)")]
     [SerializeField]
     private bool triggerDamageDialogueOnce = true;
 
-    [Tooltip("ON: 훼손된 이후에도 이 아이템을 수집하면 훔치기 다이얼로그가 출력됨 / OFF: 훼손 후 수집 시 훔치기 다이얼로그 미출력")]
+    [Tooltip("ON: 훼손된 이후에도 이 아이템을 수집하면 훔치기 반응이 발생함 / OFF: 훼손 후 수집 시 훔치기 반응 미발생")]
     [SerializeField]
     private bool allowStealDialogueAfterDamage = true;
 
-    [Tooltip("ON: 훼손 후 훔칠 때 전용 대사(Steal After Damage Dialogue) 출력 / OFF: 훼손 후 훔칠 때도 일반 훔치기 대사(Steal Dialogue) 출력")]
+    [Tooltip("ON: 훼손 후 훔칠 때 전용 대사/기믹(StealAfterDamage) 사용 / OFF: 훼손 후 훔칠 때도 일반 훔치기(Steal) 사용")]
     [SerializeField]
     private bool useDifferentStealDialogueAfterDamage = true;
 
+    [Header("Reaction Output Mode (출력 방식 ON/OFF)")]
+    [Tooltip("ON: 기믹 발동 즉시 아래 다이얼로그 팝업을 띄움 / OFF: 즉시 팝업은 띄우지 않음")]
+    [SerializeField]
+    private bool triggerImmediateDialoguePopup = true;
+
+    [Tooltip("ON: 기믹 발동 시 NPC의 마지막 이벤트 상태로 기록하여, 이후 말을 걸었을 때 반응이 달라지게 함")]
+    [SerializeField]
+    private bool recordGimmickForConversation = true;
+
 
     // =========================================================
-    // Dialogues (아이템/오브젝트별 개별 대사)
+    // Dialogues (아이템/오브젝트별 즉시 팝업 개별 대사)
     // =========================================================
 
     [Header("Steal Dialogue (일반 훔치기 반응 대사)")]
@@ -163,7 +172,14 @@ public class NPCGimmickTarget : MonoBehaviour, IHealth
         hasTriggeredDamageDialogue = true;
 
 
-        if (ownerNPC != null &&
+        if (ownerNPC != null && recordGimmickForConversation)
+        {
+            ownerNPC.NotifyGimmickTriggered(NPCGimmickType.Damage);
+        }
+
+
+        if (triggerImmediateDialoguePopup &&
+            ownerNPC != null &&
             damageDialogue != null &&
             damageDialogue.Count > 0)
         {
@@ -191,27 +207,44 @@ public class NPCGimmickTarget : MonoBehaviour, IHealth
         // 훼손된 상태일 때 처리
         if (isDamaged)
         {
-            // 훼손 후 훔치기 다이얼로그 OFF 상태면 출력하지 않음
+            // 훼손 후 훔치기 반응 OFF 상태면 출력 및 기록하지 않음
             if (!allowStealDialogueAfterDamage)
                 return;
 
 
-            // 훼손 후 훔칠 때 다른 대사 사용 ON 상태면 전용 대사 출력
+            // 훼손 후 훔칠 때 다른 대사/기믹 사용 ON 상태면 전용 기믹 처리
             if (useDifferentStealDialogueAfterDamage)
             {
-                List<string> linesToUse =
-                    (stealAfterDamageDialogue != null && stealAfterDamageDialogue.Count > 0)
-                    ? stealAfterDamageDialogue
-                    : stealDialogue;
+                if (recordGimmickForConversation)
+                {
+                    ownerNPC.NotifyGimmickTriggered(NPCGimmickType.StealAfterDamage);
+                }
 
-                ownerNPC.TriggerReactionDialogue(linesToUse);
+                if (triggerImmediateDialoguePopup)
+                {
+                    List<string> linesToUse =
+                        (stealAfterDamageDialogue != null && stealAfterDamageDialogue.Count > 0)
+                        ? stealAfterDamageDialogue
+                        : stealDialogue;
+
+                    ownerNPC.TriggerReactionDialogue(linesToUse);
+                }
+
                 return;
             }
         }
 
 
-        // 일반 훔치기 대사 출력 (또는 훼손 후 동일 대사 사용 시)
-        ownerNPC.TriggerReactionDialogue(stealDialogue);
+        // 일반 훔치기 기믹 처리 (또는 훼손 후 동일 반응 사용 시)
+        if (recordGimmickForConversation)
+        {
+            ownerNPC.NotifyGimmickTriggered(NPCGimmickType.Steal);
+        }
+
+        if (triggerImmediateDialoguePopup)
+        {
+            ownerNPC.TriggerReactionDialogue(stealDialogue);
+        }
     }
 
 
