@@ -45,7 +45,7 @@ public class MeleeWeapon : WeaponBase
     [SerializeField]
     private float baseAttackInterval = 0.5f;
 
-    
+
 
     [SerializeField]
     private LayerMask enemyMask = ~0;
@@ -162,6 +162,12 @@ public class MeleeWeapon : WeaponBase
     [SerializeField]
     private float returnToDefaultSpeed = 14f;
 
+
+    [Header("Hit Timing")]
+    [Tooltip("실제 베기 시간 중 데미지와 히트 스톱을 발생시킬 시점 (0.5 = 50%)")]
+    [SerializeField, Range(0.05f, 1f)]
+    private float hitTiming = 0.5f;
+
     private float nextAttackTime;
     private float currentYawAngle;
     private float currentChamberRatio;
@@ -235,11 +241,8 @@ public class MeleeWeapon : WeaponBase
 
     private void OnDisable()
     {
-        if (isGuarding && PlayerStats != null)
-        {
-            PlayerStats.ResetGuardModifiers();
-        }
-        isGuarding = false;
+        // 비활성화된 무기의 지연 타격이 실행되지 않도록 정리.
+        ResetWeaponState();
     }
 
     private void ResetWeaponState()
@@ -369,7 +372,7 @@ public class MeleeWeapon : WeaponBase
 
     private void TryAttack()
     {
-        if (isGuarding || Time.time < nextAttackTime)
+        if (isGuarding || isSwinging || Time.time < nextAttackTime)
             return;
 
         float meleeSpeedStat = Mathf.Max(0.1f, PlayerStats.MeleeAttackSpeed);
@@ -392,12 +395,13 @@ public class MeleeWeapon : WeaponBase
 
         isInAttackPose = true;
 
-        PerformAttack();
-
         isSwungToLeft = !isSwungToLeft;
-        StartSwingAnimation(isSwungToLeft, meleeSpeedStat, finalInterval);
-
         nextAttackTime = Time.time + finalInterval;
+
+        if (weaponVisual != null)
+            StartSwingAnimation(isSwungToLeft, meleeSpeedStat, finalInterval);
+        else
+            PerformAttack(isSwungToLeft);
     }
 
     private void StartSwingAnimation(bool toLeft, float speedStat, float maxAllowedDuration)
@@ -445,6 +449,7 @@ public class MeleeWeapon : WeaponBase
         try
         {
             // 1단계: 정렬된 칼날로 타격 끝 각도까지 베기 (트레일 ON)
+            bool hitApplied = false;
             float elapsed = 0f;
             while (elapsed < mainDuration)
             {
@@ -459,6 +464,13 @@ public class MeleeWeapon : WeaponBase
                 weaponVisual.localPosition = targetPos;
                 weaponVisual.localRotation = targetRot;
                 AlignTrailTransform(currentYawAngle);
+
+                // 먼저 검을 움직인 뒤, 지정한 타격 시점에 한 번만 판정.
+                if (!hitApplied && t >= hitTiming)
+                {
+                    hitApplied = true;
+                    PerformAttack(toLeft);
+                }
 
                 yield return null;
             }
@@ -563,7 +575,7 @@ public class MeleeWeapon : WeaponBase
         rot = arcOrientation * bladeTwist;
     }
 
-    private void PerformAttack()
+    private void PerformAttack(bool toLeft)
     {
         if (attackPoint == null || PlayerStats == null)
             return;
@@ -589,8 +601,7 @@ public class MeleeWeapon : WeaponBase
         );
 
         // 전방 밀어내기 방향에 현재 휘두르는 좌/우 방향 성분을 살짝 더해 자연스럽게 젖혀지도록 계산
-        bool nextSwingToLeft = !isSwungToLeft;
-        float swingHorizontalSign = nextSwingToLeft ? -1f : 1f;
+        float swingHorizontalSign = toLeft ? -1f : 1f;
         Vector3 doorHitDirection = (attackDirection + rightAxis * (swingHorizontalSign * 0.45f)).normalized;
 
         HashSet<IHealth> hitTargets = new HashSet<IHealth>();

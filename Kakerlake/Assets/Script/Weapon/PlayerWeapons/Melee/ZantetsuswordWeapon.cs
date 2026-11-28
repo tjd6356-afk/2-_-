@@ -249,6 +249,16 @@ public class ZantetsuswordWeapon : WeaponBase
     [SerializeField]
     private float returnToDefaultSpeed = 14f;
 
+
+    [Header("Hit Timing")]
+    [Tooltip("실제 베기 시간 중 데미지와 히트 스톱을 발생시킬 시점 (0.5 = 50%)")]
+    [SerializeField, Range(0.05f, 1f)]
+    private float hitTiming = 0.5f;
+
+    [Tooltip("발도 베기 중 검기 발사 및 근접 타격 시점 (0.5 = 50%)")]
+    [SerializeField, Range(0.05f, 1f)]
+    private float iaidoHitTiming = 0.5f;
+
     private float nextAttackTime;
     private float iaidoHoldUntilTime;
     private float currentYawAngle;
@@ -322,11 +332,8 @@ public class ZantetsuswordWeapon : WeaponBase
 
     private void OnDisable()
     {
-        if (isSheathing && PlayerStats != null)
-        {
-            PlayerStats.ResetGuardModifiers();
-        }
-        isSheathing = false;
+        // 비활성화된 무기의 지연 타격/검기 발사를 방지.
+        ResetWeaponState();
     }
 
     private void ResetWeaponState()
@@ -474,7 +481,7 @@ public class ZantetsuswordWeapon : WeaponBase
     // =========================================================
     private void TryIaidoDrawAttack()
     {
-        if (Time.time < nextAttackTime)
+        if (isSwinging || Time.time < nextAttackTime)
             return;
 
         float meleeSpeedStat = Mathf.Max(0.1f, PlayerStats.MeleeAttackSpeed);
@@ -483,15 +490,7 @@ public class ZantetsuswordWeapon : WeaponBase
         isInAttackPose = false;
         isSwungToLeft = false;
 
-        Vector3 spawnOrigin = GetWaveSpawnOrigin();
-        Vector3 aimDir = GetAimShootDirection(spawnOrigin);
-
-        LaunchSwordWave(spawnOrigin, aimDir);
-
-        if (iaidoAlsoHitsMelee)
-        {
-            PerformMeleeBoxAttack(iaidoMeleeDamageMultiplier, aimDir);
-        }
+        nextAttackTime = Time.time + finalInterval;
 
         if (weaponVisual != null)
         {
@@ -512,8 +511,24 @@ public class ZantetsuswordWeapon : WeaponBase
 
             swingCoroutine = StartCoroutine(IaidoDrawRoutine(mainDuration, chamberDuration));
         }
+        else
+        {
+            PerformIaidoHit();
+        }
+    }
 
-        nextAttackTime = Time.time + finalInterval;
+    private void PerformIaidoHit()
+    {
+        Vector3 spawnOrigin = GetWaveSpawnOrigin();
+        Vector3 aimDir = GetAimShootDirection(spawnOrigin);
+
+        LaunchSwordWave(spawnOrigin, aimDir);
+
+        if (iaidoAlsoHitsMelee)
+        {
+            // 발도는 왼쪽에서 오른쪽으로 베는 공격.
+            PerformMeleeBoxAttack(iaidoMeleeDamageMultiplier, aimDir, false);
+        }
     }
 
     private IEnumerator IaidoDrawRoutine(float mainDuration, float chamberDuration)
@@ -541,6 +556,7 @@ public class ZantetsuswordWeapon : WeaponBase
 
             SetTrailEmitting(true, true);
 
+            bool hitApplied = false;
             float elapsed = 0f;
             while (elapsed < mainDuration)
             {
@@ -556,6 +572,12 @@ public class ZantetsuswordWeapon : WeaponBase
                 weaponVisual.localPosition = pos;
                 weaponVisual.localRotation = rot;
                 AlignTrailTransform(currentYawAngle, iaidoSlashTiltAngle, pitchAngle);
+
+                if (!hitApplied && t >= iaidoHitTiming)
+                {
+                    hitApplied = true;
+                    PerformIaidoHit();
+                }
 
                 yield return null;
             }
@@ -720,7 +742,7 @@ public class ZantetsuswordWeapon : WeaponBase
     // =========================================================
     private void TryNormalAttack()
     {
-        if (isSheathing || Time.time < nextAttackTime)
+        if (isSheathing || isSwinging || Time.time < nextAttackTime)
             return;
 
         float meleeSpeedStat = Mathf.Max(0.1f, PlayerStats.MeleeAttackSpeed);
@@ -743,13 +765,22 @@ public class ZantetsuswordWeapon : WeaponBase
 
         isInAttackPose = true;
 
-        Vector3 forwardDir = WeaponManager != null ? WeaponManager.transform.forward : transform.forward;
-        PerformMeleeBoxAttack(damageMultiplier, forwardDir);
-
         isSwungToLeft = !isSwungToLeft;
-        StartNormalSwingAnimation(isSwungToLeft, meleeSpeedStat, finalInterval);
-
         nextAttackTime = Time.time + finalInterval;
+
+        if (weaponVisual != null)
+            StartNormalSwingAnimation(isSwungToLeft, meleeSpeedStat, finalInterval);
+        else
+            PerformNormalHit(isSwungToLeft);
+    }
+
+    private void PerformNormalHit(bool toLeft)
+    {
+        Vector3 forwardDir = WeaponManager != null
+            ? WeaponManager.transform.forward
+            : transform.forward;
+
+        PerformMeleeBoxAttack(damageMultiplier, forwardDir, toLeft);
     }
 
     private void StartNormalSwingAnimation(bool toLeft, float speedStat, float maxAllowedDuration)
@@ -796,6 +827,7 @@ public class ZantetsuswordWeapon : WeaponBase
 
         try
         {
+            bool hitApplied = false;
             float elapsed = 0f;
             while (elapsed < mainDuration)
             {
@@ -810,6 +842,12 @@ public class ZantetsuswordWeapon : WeaponBase
                 weaponVisual.localPosition = targetPos;
                 weaponVisual.localRotation = targetRot;
                 AlignTrailTransform(currentYawAngle, bladeRollAngle, 0f);
+
+                if (!hitApplied && t >= hitTiming)
+                {
+                    hitApplied = true;
+                    PerformNormalHit(toLeft);
+                }
 
                 yield return null;
             }
@@ -947,7 +985,7 @@ public class ZantetsuswordWeapon : WeaponBase
         return GetMeleeOrigin();
     }
 
-    private void PerformMeleeBoxAttack(float dmgMultiplier, Vector3 attackDirection)
+    private void PerformMeleeBoxAttack(float dmgMultiplier, Vector3 attackDirection, bool toLeft)
     {
         if (PlayerStats == null || dmgMultiplier <= 0f)
             return;
@@ -980,8 +1018,7 @@ public class ZantetsuswordWeapon : WeaponBase
             triggerMode
         );
 
-        bool nextSwingToLeft = !isSwungToLeft;
-        float swingHorizontalSign = nextSwingToLeft ? -1f : 1f;
+        float swingHorizontalSign = toLeft ? -1f : 1f;
         Vector3 doorHitDirection = (dir + rightAxis * (swingHorizontalSign * 0.45f)).normalized;
 
         HashSet<IHealth> hitTargets = new HashSet<IHealth>();
