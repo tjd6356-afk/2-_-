@@ -712,8 +712,43 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 8195231466792220390, guid: fb72d885894473e49aff9de0c070423e, type: 3}
+      insertIndex: 2
+      addedObject: {fileID: 1506417025622470460}
   m_SourcePrefab: {fileID: 100100000, guid: fb72d885894473e49aff9de0c070423e, type: 3}
+--- !u!1 &880639952091614274 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 8195231466792220390, guid: fb72d885894473e49aff9de0c070423e, type: 3}
+  m_PrefabInstance: {fileID: 9044326221498874532}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &1506417025622470460
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 880639952091614274}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8e3600dabae217640bbd65e9ce01ba80, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::NPCGimmickTarget
+  ownerNPC: {fileID: 5289103139993555833}
+  enableStealReaction: 1
+  enableDamageReaction: 1
+  triggerDamageDialogueOnce: 1
+  allowStealDialogueAfterDamage: 1
+  useDifferentStealDialogueAfterDamage: 1
+  stealDialogue:
+  - "\uC774\uBD10\uC694! \uADF8\uAC70 \uC81C \uBAA8\uC790\uAC70\uB4E0\uC694?!"
+  - "\uC5B4\uC720 \uADF8\uB798\uC694. \uAC00\uC838\uAC00\uC138\uC694."
+  damageDialogue:
+  - "\uC73C\uC557?! \uBB50 \uD558\uC2DC\uB294\uAC74\uAC00\uC694??"
+  stealAfterDamageDialogue:
+  - "\uADF8\uB807\uAC8C\uAE4C\uC9C0 \uC81C \uBAA8\uC790\uB97C \uAC00\uC838\uAC00\uACE0
+    \uC2F6\uC5C8\uC5B4\uC694??"
+  autoCreateHitboxIfOnlyTrigger: 1
 --- !u!4 &4849900516203342769 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 4525458009957617941, guid: fb72d885894473e49aff9de0c070423e, type: 3}

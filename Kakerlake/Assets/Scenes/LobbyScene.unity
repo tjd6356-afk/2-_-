@@ -1566,6 +1566,10 @@ PrefabInstance:
       value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 4525119024753954002, guid: aaac80ed2b0703a468fe6e476a8fbafb, type: 3}
+      propertyPath: maxAimYaw
+      value: 10
+      objectReference: {fileID: 0}
+    - target: {fileID: 4525119024753954002, guid: aaac80ed2b0703a468fe6e476a8fbafb, type: 3}
       propertyPath: playerCamera
       value: 
       objectReference: {fileID: 1966443905}
