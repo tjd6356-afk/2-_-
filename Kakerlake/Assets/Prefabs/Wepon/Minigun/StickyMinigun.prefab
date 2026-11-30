@@ -57,7 +57,7 @@ MonoBehaviour:
   specialTrailPrefab: {fileID: 1725384926065184180, guid: 28c5b37a2be4f8042be8d8f1090f008c, type: 3}
   stickyProcChance: 0.2
   stickyDuration: 3
-  stickyTickInterval: 0.2
+  stickyTickInterval: 0.33
   stickyTickDamageMultiplier: 0.05
   stickyExpireDamageMultiplier: 0.5
   surfaceNormalOffset: 0.04
