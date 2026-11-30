@@ -50,12 +50,12 @@ MonoBehaviour:
   weaponType: 0
   firePoint: {fileID: 7969556516974125778}
   trailPrefab: {fileID: 1725384926065184180, guid: be264bd2d3639e44382a5ce413c2eb4d, type: 3}
-  stickyRoundPrefab: {fileID: 0}
-  specialTrailPrefab: {fileID: 0}
+  stickyRoundPrefab: {fileID: -5672008514862503385, guid: 4c2fba2a266c33e4fa2c209ad695a7e9, type: 3}
+  specialTrailPrefab: {fileID: 1725384926065184180, guid: 28c5b37a2be4f8042be8d8f1090f008c, type: 3}
   stickyProcChance: 0.1
   stickyDuration: 3
-  stickyTickInterval: 0.1
-  stickyTickDamageMultiplier: 0.2
+  stickyTickInterval: 0.2
+  stickyTickDamageMultiplier: 0.05
   surfaceNormalOffset: 0.04
   onlyStickToLivingTargets: 0
   damageMultiplier: 0.2
