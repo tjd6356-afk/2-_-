@@ -44,15 +44,37 @@ public class StickyMinigunWeapon : WeaponBase, IAmmoWeapon
     [Min(0f)]
     [SerializeField] private float stickyTickDamageMultiplier = 0.4f;
 
-    [Tooltip("부착탄 소멸 시 입히는 추가 데미지 배율 (PlayerStats.AttackPower × 배율)")]
+    [Tooltip("부착탄 소멸 시 입히는 추가 범위 데미지 배율 (PlayerStats.AttackPower × 배율)")]
     [Min(0f)]
     [SerializeField] private float stickyExpireDamageMultiplier = 1.5f;
+
+    [Tooltip("부착탄 소멸 시 폭발 범위 반경 (m) (0 이하면 부착된 대상만 단일 타격)")]
+    [Min(0f)]
+    [SerializeField] private float stickyExpireRadius = 2.5f;
+
+    [Tooltip("소멸 범위 데미지 판정에 포함할 레이어")]
+    [SerializeField] private LayerMask stickyExplosionMask = ~0;
 
     [Tooltip("동그란 부착탄이 표면 안쪽으로 너무 파묻히지 않도록 법선 방향으로 띄울 거리")]
     [SerializeField] private float surfaceNormalOffset = 0.04f;
 
     [Tooltip("ON: 살아있는 적(IHealth)에게 적중했을 때만 부착탄 생성 / OFF: 벽이나 문 등 어디든 맞으면 부착")]
     [SerializeField] private bool onlyStickToLivingTargets = true;
+
+    [Header("Sticky Round Recoil (부착탄 전용 반동)")]
+    [Tooltip("ON: 부착탄 발사 시 일반 탄환과 다른 전용 카메라 반동 적용 / OFF: 일반 탄환과 동일한 반동 사용")]
+    [SerializeField] private bool useCustomStickyRecoil = true;
+
+    [Tooltip("부착탄 발사 시 기본 반동에 곱해질 배율 (0으로 두면 아래 Bonus Pitch Kick 고정 반동만 적용)")]
+    [Min(0f)]
+    [SerializeField] private float stickyRecoilMultiplier = 2.5f;
+
+    [Tooltip("부착탄 발사 시 추가로 더해지는 묵직한 수직(Pitch) 반동 각도")]
+    [SerializeField] private float stickyBonusPitchKick = 0.8f;
+
+    [Tooltip("부착탄 발사 시 카메라가 좌우(Yaw)로 흔들리는 비율")]
+    [Min(0f)]
+    [SerializeField] private float stickyHorizontalKickRatio = 0.8f;
 
     [Header("Stat Multipliers (스탯 비례 배율)")]
     [Tooltip("플레이어 기본 공격력(AttackPower)에 곱해질 직격 데미지 배율")]
@@ -84,7 +106,7 @@ public class StickyMinigunWeapon : WeaponBase, IAmmoWeapon
     [Tooltip("예열 진행도(0~1)에 따른 실제 연사속도 가속 곡선")]
     [SerializeField] private AnimationCurve windUpCurve = new AnimationCurve(new Keyframe(0f, 0f), new Keyframe(1f, 1f));
 
-    [Header("Camera Recoil (카메라 반동/흔들림)")]
+    [Header("Camera Recoil (일반 탄환 카메라 반동/흔들림)")]
     [Tooltip("공속이 가장 느릴 때(예열 직후)의 '1초당' 총 반동 강도")]
     [SerializeField] private float minCameraKickPerSec = 2.0f;
 
@@ -209,26 +231,42 @@ public class StickyMinigunWeapon : WeaponBase, IAmmoWeapon
     private void Shoot(float delay)
     {
         // =========================================================
-        // Camera Recoil
-        // =========================================================
-        if (thirdPersonCam != null)
-        {
-            float currentKickPerSec = Mathf.Lerp(minCameraKickPerSec, maxCameraKickPerSec, currentSpool);
-            float kickThisShot = currentKickPerSec * delay;
-            float kickPitch = kickThisShot;
-            float kickYaw = UnityEngine.Random.Range(-kickThisShot, kickThisShot) * horizontalKickRatio;
-
-            thirdPersonCam.AddRecoil(kickPitch, kickYaw);
-        }
-
-        // =========================================================
-        // 특수탄(부착탄) 발사 여부 판정 및 총구 파티클 생성
+        // 특수탄(부착탄) 발사 여부 판정
         // =========================================================
         bool isStickyShot =
             stickyRoundPrefab != null &&
             stickyProcChance > 0f &&
             UnityEngine.Random.value <= stickyProcChance;
 
+        // =========================================================
+        // Camera Recoil (일반탄 / 부착탄 분기 적용)
+        // =========================================================
+        if (thirdPersonCam != null)
+        {
+            float currentKickPerSec = Mathf.Lerp(minCameraKickPerSec, maxCameraKickPerSec, currentSpool);
+            float baseKickThisShot = currentKickPerSec * delay;
+
+            float kickPitch;
+            float kickYaw;
+
+            if (isStickyShot && useCustomStickyRecoil)
+            {
+                float stickyKick = baseKickThisShot * stickyRecoilMultiplier + stickyBonusPitchKick;
+                kickPitch = stickyKick;
+                kickYaw = UnityEngine.Random.Range(-stickyKick, stickyKick) * stickyHorizontalKickRatio;
+            }
+            else
+            {
+                kickPitch = baseKickThisShot;
+                kickYaw = UnityEngine.Random.Range(-baseKickThisShot, baseKickThisShot) * horizontalKickRatio;
+            }
+
+            thirdPersonCam.AddRecoil(kickPitch, kickYaw);
+        }
+
+        // =========================================================
+        // 특수탄 총구 파티클 생성
+        // =========================================================
         if (isStickyShot)
         {
             SpawnStickyMuzzleVFX();
@@ -363,7 +401,10 @@ public class StickyMinigunWeapon : WeaponBase, IAmmoWeapon
             tickDamage,
             expireDamage,
             stickyDuration,
-            stickyTickInterval
+            stickyTickInterval,
+            stickyExpireRadius,
+            stickyExplosionMask,
+            PlayerStats
         );
     }
 

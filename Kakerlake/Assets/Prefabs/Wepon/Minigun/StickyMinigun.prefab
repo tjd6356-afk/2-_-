@@ -60,8 +60,16 @@ MonoBehaviour:
   stickyTickInterval: 0.33
   stickyTickDamageMultiplier: 0.05
   stickyExpireDamageMultiplier: 0.5
+  stickyExpireRadius: 0.4
+  stickyExplosionMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
   surfaceNormalOffset: 0.04
   onlyStickToLivingTargets: 0
+  useCustomStickyRecoil: 1
+  stickyRecoilMultiplier: 2.5
+  stickyBonusPitchKick: 0.8
+  stickyHorizontalKickRatio: 0.8
   damageMultiplier: 0.2
   fireRateMultiplier: 5.5
   windUpTime: 1.5

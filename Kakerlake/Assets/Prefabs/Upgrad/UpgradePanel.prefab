@@ -2895,10 +2895,14 @@ MonoBehaviour:
       weaponDescription: "\uC801\uC5D0\uAC8C \uB2EC\uB77C\uBD99\uC5B4 \uACF5\uACA9\uD558\uACE0
         \uB05D\uB0B4 \uD130\uC9C0\uB294 \uBD80\uCC29\uD0C4\uC744 \uB0B4\uC7A5\uD588\uB2E4\uB124.\n\uB300\uC2E0
         \uB9CC\uB4E4\uAE30 \uAE4C\uB2E4\uB85C\uC6B4 \uD0D3\uC5D0 \uBAA8\uB4E0 \uD0C4\uD658\uC744
-        \uAD50\uCCB4\uD560 \uC218\uB294 \uC5C6\uC5C8\uB2E4\uB124. "
+        \uAD50\uCCB4\uD560 \uC218\uB294 \uC5C6\uC5C8\uB2E4\uB124.\n\uD55C\uAC00\uC9C0
+        \uB354 \uB9D0\uD574\uB450\uC790\uBA74 \uBD80\uCC29\uD0C4\uC774 \uBC1C\uC0AC\uB420
+        \uACBD\uC6B0 \uBC18\uB3D9\uC774 \uB354 \uAC15\uD558\uAC8C \uC62C\uAC70\uB77C\uB124. "
       requiredMaterials:
       - requiredItem: {fileID: 11400000, guid: 05a306f9ecf655b41becac333ab65a10, type: 2}
         requiredAmount: 3
+      - requiredItem: {fileID: 11400000, guid: 0f3e274865e54c442886333ca7a8943a, type: 2}
+        requiredAmount: 15
       isUnlocked: 0
   - weaponType: 4
     treeUIRoot: {fileID: 3889395514295164349}
