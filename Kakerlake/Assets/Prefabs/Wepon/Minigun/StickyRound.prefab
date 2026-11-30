@@ -47,6 +47,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::MinigunStickyRound
   expireParticlePrefab: {fileID: 7995496726522067502, guid: 8a5459ee67b97e44a852108ba01e0170, type: 3}
   particleCleanupDelay: 2
+  defaultExplosionRadius: 0.4
+  hitTriggerColliders: 0
   popImmediatelyOnTargetDeath: 1
   useCombatImpactForDoT: 1
 --- !u!1 &4538928254899969666

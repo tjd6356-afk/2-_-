@@ -16,6 +16,16 @@ public class StickyMinigunWeapon : WeaponBase, IAmmoWeapon
     [Tooltip("적중 시 탄착 지점에 생성될 동그란 부착탄 프리팹 (MinigunStickyRound 컴포넌트 포함)")]
     [SerializeField] private MinigunStickyRound stickyRoundPrefab;
 
+    [Tooltip("(선택) 특수탄 발사 시 Fire Point에서 발생할 총구 파티클 프리팹")]
+    [SerializeField] private GameObject stickyMuzzleVFXPrefab;
+
+    [Tooltip("총구 파티클이 자동으로 삭제되기까지의 시간 (초)")]
+    [Min(0.1f)]
+    [SerializeField] private float stickyMuzzleVFXCleanupDelay = 1.5f;
+
+    [Tooltip("ON: 총구 파티클이 Fire Point를 따라 움직임 / OFF: 발사 위치에 고정 생성")]
+    [SerializeField] private bool attachMuzzleVFXToFirePoint = true;
+
     [Tooltip("(선택) 특수탄 발사 시 사용할 전용 궤적 프리팹. 비워두면 기본 Trail Prefab을 사용합니다.")]
     [SerializeField] private MinigunTrailVFX specialTrailPrefab;
 
@@ -33,6 +43,10 @@ public class StickyMinigunWeapon : WeaponBase, IAmmoWeapon
     [Tooltip("틱당 지속 데미지 배율 (PlayerStats.AttackPower × 배율)")]
     [Min(0f)]
     [SerializeField] private float stickyTickDamageMultiplier = 0.4f;
+
+    [Tooltip("부착탄 소멸 시 입히는 추가 데미지 배율 (PlayerStats.AttackPower × 배율)")]
+    [Min(0f)]
+    [SerializeField] private float stickyExpireDamageMultiplier = 1.5f;
 
     [Tooltip("동그란 부착탄이 표면 안쪽으로 너무 파묻히지 않도록 법선 방향으로 띄울 거리")]
     [SerializeField] private float surfaceNormalOffset = 0.04f;
@@ -208,12 +222,17 @@ public class StickyMinigunWeapon : WeaponBase, IAmmoWeapon
         }
 
         // =========================================================
-        // 특수탄(부착탄) 발사 여부 판정
+        // 특수탄(부착탄) 발사 여부 판정 및 총구 파티클 생성
         // =========================================================
         bool isStickyShot =
             stickyRoundPrefab != null &&
             stickyProcChance > 0f &&
             UnityEngine.Random.value <= stickyProcChance;
+
+        if (isStickyShot)
+        {
+            SpawnStickyMuzzleVFX();
+        }
 
         // =========================================================
         // 화면 중앙으로 Ray
@@ -300,6 +319,28 @@ public class StickyMinigunWeapon : WeaponBase, IAmmoWeapon
         }
     }
 
+    private void SpawnStickyMuzzleVFX()
+    {
+        if (stickyMuzzleVFXPrefab == null || firePoint == null)
+            return;
+
+        GameObject muzzleVfx = Instantiate(
+            stickyMuzzleVFXPrefab,
+            firePoint.position,
+            firePoint.rotation
+        );
+
+        if (attachMuzzleVFXToFirePoint)
+        {
+            muzzleVfx.transform.SetParent(firePoint, true);
+        }
+
+        if (stickyMuzzleVFXCleanupDelay > 0f)
+        {
+            Destroy(muzzleVfx, stickyMuzzleVFXCleanupDelay);
+        }
+    }
+
     private void SpawnStickyRound(RaycastHit hit, IHealth targetHealth)
     {
         Vector3 spawnPosition = hit.point + hit.normal * surfaceNormalOffset;
@@ -314,11 +355,13 @@ public class StickyMinigunWeapon : WeaponBase, IAmmoWeapon
         );
 
         float tickDamage = PlayerStats.AttackPower * stickyTickDamageMultiplier;
+        float expireDamage = PlayerStats.AttackPower * stickyExpireDamageMultiplier;
 
         stickyInstance.Initialize(
             targetHealth,
             hit.collider.transform,
             tickDamage,
+            expireDamage,
             stickyDuration,
             stickyTickInterval
         );
