@@ -1113,6 +1113,7 @@ MonoBehaviour:
   titleButtons:
   - {fileID: 1626597850}
   - {fileID: 1066613474}
+  - {fileID: 1723976675}
   replayHoverAnimation: {fileID: 734484502}
   cameraTargetY: -2.34
   alignCameraXToDoor: 1
