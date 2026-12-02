@@ -1047,6 +1047,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TitleUIController
   lobbySceneName: LobbyScene
+  tutorialSceneName: Tutorial
   doorTransition: {fileID: 734484503}
   newPlayPanel: {fileID: 1596516469}
   exitPanel: {fileID: 774253426}
@@ -3080,7 +3081,7 @@ MonoBehaviour:
       m_Calls:
       - m_Target: {fileID: 734484501}
         m_TargetAssemblyTypeName: TitleUIController, Assembly-CSharp
-        m_MethodName: 
+        m_MethodName: OnTutorialButton
         m_Mode: 1
         m_Arguments:
           m_ObjectArgument: {fileID: 0}

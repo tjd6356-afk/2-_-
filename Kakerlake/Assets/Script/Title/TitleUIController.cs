@@ -13,6 +13,10 @@ public class TitleUIController : MonoBehaviour
     private string lobbySceneName =
         "LobbyScene";
 
+    [SerializeField]
+    private string tutorialSceneName =
+    "Tutorial";
+
     [Header("Title Transition")]
 
     [SerializeField]
@@ -380,6 +384,88 @@ public class TitleUIController : MonoBehaviour
 
         doorTransition.PlayTransition(
             lobbySceneName
+        );
+    }
+
+    // =========================================================
+    // TUTORIAL
+    // =========================================================
+
+    public void OnTutorialButton()
+    {
+        if (doorTransition == null)
+        {
+            Debug.LogError(
+                "[Title] TitleDoorTransition이 없습니다."
+            );
+
+            return;
+        }
+
+
+        // 이미 씬 이동 연출 중이라면 무시
+        if (doorTransition.IsTransitioning)
+            return;
+
+
+        // =====================================================
+        // Tutorial Scene 등록 확인
+        // =====================================================
+
+        if (!Application.CanStreamedLevelBeLoaded(
+                tutorialSceneName))
+        {
+            Debug.LogError(
+                $"[Title] {tutorialSceneName} 씬이 등록되지 않았습니다."
+            );
+
+            return;
+        }
+
+
+        // =====================================================
+        // 기존 Panel 닫기
+        // =====================================================
+
+        if (newPlayPanel != null)
+        {
+            newPlayPanel.SetActive(false);
+        }
+
+
+        if (exitPanel != null)
+        {
+            exitPanel.SetActive(false);
+        }
+
+
+        if (settingPanel != null)
+        {
+            settingPanel.SetActive(false);
+        }
+
+
+        // =====================================================
+        // Player Model 원래 위치 복귀
+        // =====================================================
+
+        if (playerModelAnimation != null)
+        {
+            playerModelAnimation.MoveToOriginal();
+        }
+
+
+        // =====================================================
+        // 기존 문 이동 연출 실행
+        // =====================================================
+
+        doorTransition.PlayTransition(
+            tutorialSceneName
+        );
+
+
+        Debug.Log(
+            $"[Title] Tutorial Transition : {tutorialSceneName}"
         );
     }
 }
