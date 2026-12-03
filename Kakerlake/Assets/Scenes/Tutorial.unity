@@ -2552,6 +2552,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: -5754084199372789682, guid: 3bd871352cf972744998c0adfc359ca9, type: 3}
+      propertyPath: m_Mesh
+      value: 
+      objectReference: {fileID: -5741174448488666723, guid: 1755fb199f311e54cb9872de3cc4c743, type: 3}
     - target: {fileID: 919132149155446097, guid: 3bd871352cf972744998c0adfc359ca9, type: 3}
       propertyPath: m_Name
       value: TutorialRoom
@@ -2564,6 +2568,9 @@ PrefabInstance:
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
     m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 3bd871352cf972744998c0adfc359ca9, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1575165939}
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 3bd871352cf972744998c0adfc359ca9, type: 3}
       insertIndex: -1
       addedObject: {fileID: 1575165934}
@@ -2609,8 +2616,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.79999995, y: 0.8, z: 0.01}
-  m_Center: {x: 0, y: 0, z: 0.005}
+  m_Size: {x: 0.79999995, y: 0.35, z: 0.01}
+  m_Center: {x: 0, y: -0.224, z: 0.005}
 --- !u!65 &1575165935
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -2695,6 +2702,27 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 0.01, y: 0.8, z: 0.459}
   m_Center: {x: -0.405, y: 0, z: 0.23950322}
+--- !u!65 &1575165939
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1575165933}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.79999995, y: 0.35, z: 0.01}
+  m_Center: {x: 0, y: 0.224, z: 0.005}
 --- !u!1 &1648103807
 GameObject:
   m_ObjectHideFlags: 0
