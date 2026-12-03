@@ -19,6 +19,12 @@ public class PlayerWeaponManager : MonoBehaviour
     [SerializeField] private WeaponBase startingWeaponPrefab;
 
 
+    [Header("Starting Weapon Settings")]
+
+    [Tooltip("이전 무기를 불러오지 않고 지정된 시작 무기를 장착")]
+    [SerializeField]
+    private bool forceStartingWeapon = false;
+
     // =========================================================
     // Ranged Weapon Aim Tracking (총기류 상하좌우 조준 회전)
     // =========================================================
@@ -157,6 +163,21 @@ public class PlayerWeaponManager : MonoBehaviour
 
     private void Start()
     {
+
+        // =========================================================
+        // Tutorial 등에서 시작 무기 강제 장착
+        // =========================================================
+
+        if (forceStartingWeapon &&
+            startingWeaponPrefab != null)
+        {
+            EquipWeapon(
+                startingWeaponPrefab
+            );
+
+            return;
+        }
+
         WeaponBase weaponToEquip =
             null;
 
