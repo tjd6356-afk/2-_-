@@ -2834,10 +2834,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 84f16fab34b26364595aa303aca9308b, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EnemyWorldHealthUI
-  healthSource: {fileID: 0}
+  healthSource: {fileID: 1302748161}
   healthUIRoot: {fileID: 1213775394}
   healthFillImage: {fileID: 746639458}
-  targetCamera: {fileID: 0}
+  targetCamera: {fileID: 1227391800}
   hideWhenFullHealth: 1
   maxVisibleDistance: 40
   nearDistance: 2
