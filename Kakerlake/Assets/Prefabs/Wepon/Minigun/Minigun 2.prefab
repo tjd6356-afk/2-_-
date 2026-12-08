@@ -96,6 +96,8 @@ MonoBehaviour:
     serializedVersion: 2
     m_Bits: 4294967295
   doorImpactSpeed: 45
+  itemImpactSpeed: 8
+  itemExplosionForce: 10
 --- !u!1 &6629655424420040990
 GameObject:
   m_ObjectHideFlags: 0
@@ -163,7 +165,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 6b8a4331f6096514e95901d969a2e8e0, type: 2}
+  - {fileID: 2100000, guid: 5dcafa4c5011e624e8b8d64454dab8d2, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -367,7 +369,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 6b8a4331f6096514e95901d969a2e8e0, type: 2}
+  - {fileID: 2100000, guid: 5dcafa4c5011e624e8b8d64454dab8d2, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
