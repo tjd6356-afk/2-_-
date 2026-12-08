@@ -414,6 +414,7 @@ GameObject:
   m_Component:
   - component: {fileID: 2341555057728325889}
   - component: {fileID: 3944025198635178474}
+  - component: {fileID: 2245221952185029764}
   - component: {fileID: 4828365935965042396}
   - component: {fileID: 4857271107567412824}
   - component: {fileID: 3312308754601922615}
@@ -459,6 +460,28 @@ MonoBehaviour:
   reloadSpeed: 1
   attackPower: 55
   moveSpeed: 3
+--- !u!114 &2245221952185029764
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9137437038972262359}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f51d43426a52f4f49b86efbdadbad554, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ItemDropTable
+  drops:
+  - pickupPrefab: {fileID: 6315939368336245169, guid: a43b92beee0f0044397d88fa9d98e00c, type: 3}
+    dropChance: 5
+    minAmount: 1
+    maxAmount: 5
+  - pickupPrefab: {fileID: 6315939368336245169, guid: cee43749d93bbef438a41099ad1eb3cc, type: 3}
+    dropChance: 25
+    minAmount: 1
+    maxAmount: 2
+  randomDropRadius: 0.5
 --- !u!195 &4828365935965042396
 NavMeshAgent:
   m_ObjectHideFlags: 0
