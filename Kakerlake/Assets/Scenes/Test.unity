@@ -729,7 +729,7 @@ GameObject:
   - component: {fileID: 248086187}
   - component: {fileID: 248086186}
   m_Layer: 0
-  m_Name: ShotPickup (2)
+  m_Name: Pickup (2)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -747,7 +747,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 70d12c9acec761144b6c979de58f95db, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::WeaponPickup
-  weaponPrefab: {fileID: 4493051861238745717, guid: 39924d2ff0afcbc4691bf31d4baedfa0, type: 3}
+  weaponPrefab: {fileID: -2676240497628087340, guid: 2e3b6243770a1f748ba2025299a200ee, type: 3}
   destroyAfterEquip: 0
 --- !u!65 &248086187
 BoxCollider:
@@ -1260,7 +1260,7 @@ GameObject:
   - component: {fileID: 481006957}
   - component: {fileID: 481006956}
   m_Layer: 0
-  m_Name: ShotPickup (1)
+  m_Name: Pickup (1)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -1278,7 +1278,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 70d12c9acec761144b6c979de58f95db, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::WeaponPickup
-  weaponPrefab: {fileID: 4493051861238745717, guid: 0e52358e4a83762418c5dbfac0025d40, type: 3}
+  weaponPrefab: {fileID: 3282992401655324631, guid: 085ab4a87a9d71a4c836200b7cfb6e56, type: 3}
   destroyAfterEquip: 0
 --- !u!65 &481006957
 BoxCollider:
@@ -3323,7 +3323,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 70d12c9acec761144b6c979de58f95db, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::WeaponPickup
-  weaponPrefab: {fileID: 940615241903331799, guid: db7e2cad5599c1148b68e73c001d15a6, type: 3}
+  weaponPrefab: {fileID: 5479772868171434253, guid: e72af9f9b144b374fbe0ec82bc849643, type: 3}
   destroyAfterEquip: 0
 --- !u!1001 &1865050508
 PrefabInstance:
