@@ -384,6 +384,14 @@ PrefabInstance:
       propertyPath: playerStats
       value: 
       objectReference: {fileID: 546167769}
+    - target: {fileID: 5263759896185696853, guid: 5090d6ba746e61541815ffd7fb010ead, type: 3}
+      propertyPath: m_IsActive
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 5349999723171236818, guid: 5090d6ba746e61541815ffd7fb010ead, type: 3}
+      propertyPath: m_IsActive
+      value: 1
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -400,6 +408,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fa48d866a7cf40a449346779ff742487, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SceneTransitionPanelUI
+--- !u!1 &117378914 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 5263759896185696853, guid: 5090d6ba746e61541815ffd7fb010ead, type: 3}
+  m_PrefabInstance: {fileID: 58059971}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1001 &155363534
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -5289,6 +5302,11 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1697176220 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 5349999723171236818, guid: 5090d6ba746e61541815ffd7fb010ead, type: 3}
+  m_PrefabInstance: {fileID: 58059971}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1001 &1778726707
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -6785,6 +6803,18 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 1125563036819802457, guid: 9eeddd0bc43b06444b55e11a374bbe7b, type: 3}
+      propertyPath: uiToHideDuringDialogue.Array.size
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 1125563036819802457, guid: 9eeddd0bc43b06444b55e11a374bbe7b, type: 3}
+      propertyPath: 'uiToHideDuringDialogue.Array.data[0]'
+      value: 
+      objectReference: {fileID: 117378914}
+    - target: {fileID: 1125563036819802457, guid: 9eeddd0bc43b06444b55e11a374bbe7b, type: 3}
+      propertyPath: 'uiToHideDuringDialogue.Array.data[1]'
+      value: 
+      objectReference: {fileID: 1697176220}
     - target: {fileID: 3657542925898152779, guid: 9eeddd0bc43b06444b55e11a374bbe7b, type: 3}
       propertyPath: m_AnchoredPosition.y
       value: -0.00084050413
@@ -6801,6 +6831,18 @@ PrefabInstance:
       propertyPath: m_AnchorMin.y
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 7153976038040128896, guid: 9eeddd0bc43b06444b55e11a374bbe7b, type: 3}
+      propertyPath: uiToHideDuringDialogue.Array.size
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 7153976038040128896, guid: 9eeddd0bc43b06444b55e11a374bbe7b, type: 3}
+      propertyPath: 'uiToHideDuringDialogue.Array.data[0]'
+      value: 
+      objectReference: {fileID: 117378914}
+    - target: {fileID: 7153976038040128896, guid: 9eeddd0bc43b06444b55e11a374bbe7b, type: 3}
+      propertyPath: 'uiToHideDuringDialogue.Array.data[1]'
+      value: 
+      objectReference: {fileID: 1697176220}
     - target: {fileID: 7399474164664762341, guid: 9eeddd0bc43b06444b55e11a374bbe7b, type: 3}
       propertyPath: m_Name
       value: DialogueCanvas

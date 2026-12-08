@@ -93,7 +93,7 @@ MonoBehaviour:
   npcModelTransform: {fileID: 7888529436838283959}
   rotateModelToPlayerOnDialogue: 1
   returnToOriginalRotationOnEnd: 1
-  rotateOnReactionDialogue: 1
+  rotateOnReactionDialogue: 0
   modelRotateSpeed: 10
   modelYawOffset: 0
   attachedPropsOnDialogue:

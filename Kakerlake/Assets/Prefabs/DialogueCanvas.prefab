@@ -2370,6 +2370,9 @@ MonoBehaviour:
   npcNameText: {fileID: 5570000562109072578}
   dialogueText: {fileID: 7068454264872211727}
   characterImage: {fileID: 7072698172304806892}
+  uiToHideDuringDialogue:
+  - {fileID: 0}
+  typingSpeed: 0.03
 --- !u!114 &1125563036819802457
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2390,6 +2393,7 @@ MonoBehaviour:
   buyButton: {fileID: 5857647508663407207}
   aboutButton: {fileID: 4826696640621525229}
   quitButton: {fileID: 2827393532686029912}
+  typingSpeed: 0.03
   shopUI: {fileID: 8549343670637295708}
 --- !u!114 &8549343670637295708
 MonoBehaviour:

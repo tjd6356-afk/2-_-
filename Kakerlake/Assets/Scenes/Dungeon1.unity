@@ -551,6 +551,16 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::InventoryManager
   items: []
+--- !u!1 &1670383423 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 3765357633449478688, guid: 278324df27473b74fb74b7ed61fdb03a, type: 3}
+  m_PrefabInstance: {fileID: 8353594534014463537}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1 &1670383424 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 1161932292658519647, guid: 278324df27473b74fb74b7ed61fdb03a, type: 3}
+  m_PrefabInstance: {fileID: 8353594534014463537}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &1817718637
 GameObject:
   m_ObjectHideFlags: 0
@@ -806,6 +816,30 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 1125563036819802457, guid: 9eeddd0bc43b06444b55e11a374bbe7b, type: 3}
+      propertyPath: uiToHideDuringDialogue.Array.size
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 1125563036819802457, guid: 9eeddd0bc43b06444b55e11a374bbe7b, type: 3}
+      propertyPath: 'uiToHideDuringDialogue.Array.data[0]'
+      value: 
+      objectReference: {fileID: 1670383424}
+    - target: {fileID: 1125563036819802457, guid: 9eeddd0bc43b06444b55e11a374bbe7b, type: 3}
+      propertyPath: 'uiToHideDuringDialogue.Array.data[1]'
+      value: 
+      objectReference: {fileID: 1670383423}
+    - target: {fileID: 7153976038040128896, guid: 9eeddd0bc43b06444b55e11a374bbe7b, type: 3}
+      propertyPath: uiToHideDuringDialogue.Array.size
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 7153976038040128896, guid: 9eeddd0bc43b06444b55e11a374bbe7b, type: 3}
+      propertyPath: 'uiToHideDuringDialogue.Array.data[0]'
+      value: 
+      objectReference: {fileID: 1670383424}
+    - target: {fileID: 7153976038040128896, guid: 9eeddd0bc43b06444b55e11a374bbe7b, type: 3}
+      propertyPath: 'uiToHideDuringDialogue.Array.data[1]'
+      value: 
+      objectReference: {fileID: 1670383423}
     - target: {fileID: 7399474164664762341, guid: 9eeddd0bc43b06444b55e11a374bbe7b, type: 3}
       propertyPath: m_Name
       value: DialogueCanvas

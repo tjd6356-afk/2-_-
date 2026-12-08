@@ -1,4 +1,4 @@
-using System.Collections;
+﻿using System.Collections;
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
@@ -30,6 +30,17 @@ public class MerchantDialogueUI : MonoBehaviour
 
 
     // =========================================================
+    // UI Hide During Dialogue (대화 및 상점 중 숨길 UI)
+    // =========================================================
+
+    [Header("UI Hide During Dialogue (대화 중 숨길 UI)")]
+
+    [Tooltip("상인 다이얼로그가 뜰 때 투명하게 가릴 UI 오브젝트 목록 (HUD, 크로스헤어 등)")]
+    [SerializeField]
+    private List<GameObject> uiToHideDuringDialogue = new List<GameObject>();
+
+
+    // =========================================================
     // Choices
     // =========================================================
 
@@ -50,6 +61,7 @@ public class MerchantDialogueUI : MonoBehaviour
     [SerializeField]
     private Button quitButton;
 
+
     // =========================================================
     // Typing
     // =========================================================
@@ -65,6 +77,7 @@ public class MerchantDialogueUI : MonoBehaviour
 
     private Coroutine typingCoroutine;
 
+
     // =========================================================
     // Shop
     // =========================================================
@@ -73,6 +86,21 @@ public class MerchantDialogueUI : MonoBehaviour
 
     [SerializeField]
     private ShopUIController shopUI;
+
+
+    // =========================================================
+    // Hidden UI State
+    // =========================================================
+
+    private class HiddenUIState
+    {
+        public CanvasGroup canvasGroup;
+        public float originalAlpha;
+        public bool originalInteractable;
+        public bool originalBlocksRaycasts;
+    }
+
+    private readonly List<HiddenUIState> hiddenUIStates = new List<HiddenUIState>();
 
 
     // =========================================================
@@ -162,6 +190,12 @@ public class MerchantDialogueUI : MonoBehaviour
                 false
             );
         }
+    }
+
+
+    private void OnDisable()
+    {
+        RestoreHiddenUI();
     }
 
 
@@ -282,6 +316,10 @@ public class MerchantDialogueUI : MonoBehaviour
 
         isOpen =
             true;
+
+
+        // 지정된 HUD/UI 투명하게 숨김
+        HideAssignedUI();
 
 
         if (merchantNameText != null)
@@ -737,6 +775,10 @@ public class MerchantDialogueUI : MonoBehaviour
         }
 
 
+        // 숨겼던 HUD/UI 다시 표시
+        RestoreHiddenUI();
+
+
         isOpen =
             false;
 
@@ -790,5 +832,67 @@ public class MerchantDialogueUI : MonoBehaviour
 
         currentShopViewPoint =
             null;
+    }
+
+
+    // =========================================================
+    // 지정 UI 투명화 / 복구
+    // =========================================================
+
+    private void HideAssignedUI()
+    {
+        RestoreHiddenUI();
+
+        if (uiToHideDuringDialogue == null)
+            return;
+
+        for (int i = 0; i < uiToHideDuringDialogue.Count; i++)
+        {
+            GameObject targetUI = uiToHideDuringDialogue[i];
+            if (targetUI == null)
+                continue;
+
+            // 대화창, 선택지, 상점 UI 자체를 실수로 넣은 경우 제외
+            if ((dialoguePanel != null && (targetUI == dialoguePanel || dialoguePanel.transform.IsChildOf(targetUI.transform))) ||
+                (choiceRoot != null && (targetUI == choiceRoot || choiceRoot.transform.IsChildOf(targetUI.transform))) ||
+                (shopUI != null && (targetUI == shopUI.gameObject || shopUI.transform.IsChildOf(targetUI.transform))))
+            {
+                continue;
+            }
+
+            if (!targetUI.TryGetComponent(out CanvasGroup canvasGroup))
+            {
+                canvasGroup = targetUI.AddComponent<CanvasGroup>();
+            }
+
+            hiddenUIStates.Add(new HiddenUIState
+            {
+                canvasGroup = canvasGroup,
+                originalAlpha = canvasGroup.alpha,
+                originalInteractable = canvasGroup.interactable,
+                originalBlocksRaycasts = canvasGroup.blocksRaycasts
+            });
+
+            canvasGroup.alpha = 0f;
+            canvasGroup.interactable = false;
+            canvasGroup.blocksRaycasts = false;
+        }
+    }
+
+
+    private void RestoreHiddenUI()
+    {
+        for (int i = 0; i < hiddenUIStates.Count; i++)
+        {
+            HiddenUIState state = hiddenUIStates[i];
+            if (state.canvasGroup == null)
+                continue;
+
+            state.canvasGroup.alpha = state.originalAlpha;
+            state.canvasGroup.interactable = state.originalInteractable;
+            state.canvasGroup.blocksRaycasts = state.originalBlocksRaycasts;
+        }
+
+        hiddenUIStates.Clear();
     }
 }
