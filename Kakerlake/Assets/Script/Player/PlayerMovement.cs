@@ -58,6 +58,11 @@ public class PlayerMovement : MonoBehaviour
     [Tooltip("여기에 등록된 무기 타입을 들고 있으면 조준(우클릭)하지 않아도 항상 카메라 정면을 바라봅니다.")]
     [SerializeField] private List<WeaponType> lockFacingWeaponTypes = new List<WeaponType>();
 
+    [Header("Animation")]
+    [SerializeField] private Animator animator;
+    private static readonly int IsMovingHash = Animator.StringToHash("IsMoving");
+    private bool hasMoveInput;
+
     private Vector3 wireHorizontalVelocity;
 
     private bool isDashing;
@@ -113,6 +118,11 @@ public class PlayerMovement : MonoBehaviour
         {
             weaponManager = GetComponent<PlayerWeaponManager>();
         }
+
+        if (animator == null)
+        {
+            animator = GetComponentInChildren<Animator>();
+        }
     }
 
     private void LateUpdate()
@@ -133,22 +143,15 @@ public class PlayerMovement : MonoBehaviour
     {
         meleeMotionActive = false;
 
-
-        // =====================================================
         // Wire 이동 중
-        // =====================================================
-
         if (wireController != null &&
             wireController.IsControllingMovement)
         {
+            SetMovingAnimation(false);
             return;
         }
 
-
-        // =====================================================
         // TestWeapon 근접 공격 이동
-        // =====================================================
-
         if (meleeAttackMotion != null &&
             meleeAttackMotion.TryGetAttackVelocity(
                 Time.deltaTime,
@@ -157,72 +160,53 @@ public class PlayerMovement : MonoBehaviour
         {
             meleeMotionActive = true;
 
-
-            // 공격 중 기존 대시 종료
             if (isDashing)
             {
                 CancelInvoke(nameof(EndDash));
-
                 EndDash();
             }
 
-
-            // 바닥 검사
             CheckGround();
-
-
-            // 공격 방향으로 이동
-            controller.Move(
-                attackVelocity *
-                Time.deltaTime
-            );
-
-
-            // 공격 중에도 점프 및 중력 유지
+            controller.Move(attackVelocity * Time.deltaTime);
             JumpAndGravity();
-
-
-            // 외부 충격 및 와이어 관성 유지
             ApplyWireMomentum();
-
-
-            // 일반 이동 및 대시 실행 방지
+            SetMovingAnimation(false);
             return;
         }
 
-
-        // =====================================================
         // 기존 무기 이동 제한
-        // =====================================================
-
         if (isSwingingByWeapon)
+        {
+            SetMovingAnimation(false);
             return;
+        }
 
-
-        // =====================================================
         // 기존 Player Movement
-        // =====================================================
-
         CheckGround();
-
         CheckDashInput();
-
 
         if (isDashing)
         {
             DashMove();
-
+            SetMovingAnimation(false);
             return;
         }
 
-
         Move();
-
         JumpAndGravity();
-
         ApplyWireMomentum();
+
+        // 땅에 닿아 있고 이동 키를 누르고 있을 때만 Move 모션 재생
+        SetMovingAnimation(isGrounded && hasMoveInput);
     }
 
+    private void SetMovingAnimation(bool isMoving)
+    {
+        if (animator != null)
+        {
+            animator.SetBool(IsMovingHash, isMoving);
+        }
+    }
 
     // =========================================================
     // Ground 태그 검사
@@ -302,6 +286,8 @@ public class PlayerMovement : MonoBehaviour
 
 
         input = Vector2.ClampMagnitude(input, 1f);
+
+        hasMoveInput = input.sqrMagnitude > 0.01f;
 
 
         Vector3 cameraForward = cameraTransform.forward;
