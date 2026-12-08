@@ -665,4 +665,34 @@ public class PlayerMovement : MonoBehaviour
             isGrounded = false;
         }
     }
+
+    // =========================================================
+    // 낙하 복구 시 이동 상태 초기화
+    // =========================================================
+
+    public void ResetFallMotion()
+    {
+        // 중력 및 낙하 속도 초기화
+        verticalVelocity = 0f;
+
+
+        // 활공 초기화
+        isGliding = false;
+
+        currentGlideTime = maxGlideDuration;
+
+
+        // 대시 초기화
+        isDashing = false;
+
+        dashDirection = Vector3.zero;
+
+
+        // 와이어 이동 관성 초기화
+        wireHorizontalVelocity = Vector3.zero;
+
+
+        // 지면 판정 다시 시작
+        isGrounded = false;
+    }
 }
