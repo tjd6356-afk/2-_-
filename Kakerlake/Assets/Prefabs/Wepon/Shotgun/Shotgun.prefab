@@ -82,7 +82,7 @@ MonoBehaviour:
   firePoint: {fileID: 4014565773434977279}
   trailPrefab: {fileID: 1725384926065184180, guid: be264bd2d3639e44382a5ce413c2eb4d, type: 3}
   damageMultiplier: 6
-  fireRateMultiplier: 0.7
+  fireRateMultiplier: 1
   pelletCount: 16
   maxSpreadRadius: 0.3
   minSpreadRadius: 0.03
@@ -93,14 +93,15 @@ MonoBehaviour:
   playerKnockbackForce: 8
   verticalKnockbackMultiplier: 0.2
   airborneHorizontalMultiplier: 0.6
-  magazineSize: 6
-  maxReserveMagazines: 5
-  baseFullReloadTime: 3
+  magazineSize: 2
+  maxReserveMagazines: 0
+  baseFullReloadTime: 1
   maxAimDistance: 50
   aimMask:
     serializedVersion: 2
     m_Bits: 4294967295
   doorImpactSpeedPerPellet: 10
+  itemImpactSpeedPerPellet: 3.5
 --- !u!1 &8708724267448052290
 GameObject:
   m_ObjectHideFlags: 0

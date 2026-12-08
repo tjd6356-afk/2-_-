@@ -93,14 +93,15 @@ MonoBehaviour:
   playerKnockbackForce: 10
   verticalKnockbackMultiplier: 0.2
   airborneHorizontalMultiplier: 0.6
-  magazineSize: 6
-  maxReserveMagazines: 5
-  baseFullReloadTime: 3
+  magazineSize: 2
+  maxReserveMagazines: 0
+  baseFullReloadTime: 1.2
   maxAimDistance: 50
   aimMask:
     serializedVersion: 2
     m_Bits: 4294967295
   doorImpactSpeedPerPellet: 10
+  itemImpactSpeedPerPellet: 3.5
 --- !u!1 &8708724267448052290
 GameObject:
   m_ObjectHideFlags: 0
