@@ -90,11 +90,32 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::NPCInteraction
   npcData: {fileID: 11400000, guid: 3ac71338be67b894fba69ba7123448a7, type: 2}
   dialogueManager: {fileID: 0}
+  npcModelTransform: {fileID: 7888529436838283959}
+  rotateModelToPlayerOnDialogue: 1
+  returnToOriginalRotationOnEnd: 1
+  rotateOnReactionDialogue: 1
+  modelRotateSpeed: 10
+  modelYawOffset: 0
+  attachedPropsOnDialogue:
+  - {fileID: 4849900516203342769}
+  autoDetectChildItemsForRotation: 1
   interactionCamera: {fileID: 0}
   clickRayDistance: 100
   clickLayerMask:
     serializedVersion: 2
     m_Bits: 4294967295
+  enableGimmickConversationReaction: 1
+  overwriteWithLatestGimmick: 1
+  reactToStealGimmick: 1
+  reactToDamageGimmick: 1
+  reactToStealAfterDamageGimmick: 1
+  fallbackStealAfterDamageToSteal: 1
+  enableFirstEncounterGimmickReaction: 1
+  changeFirstEncounterDialogueByGimmick: 1
+  prependGimmickLinesToFirstDialogue: 0
+  changeAttitudeAfterFirstEncounterGimmick: 1
+  enableRepeatEncounterGimmickReaction: 1
+  repeatGimmickDialogueOnlyOnce: 1
 --- !u!114 &9022984221342831208
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -740,6 +761,8 @@ MonoBehaviour:
   triggerDamageDialogueOnce: 1
   allowStealDialogueAfterDamage: 1
   useDifferentStealDialogueAfterDamage: 1
+  triggerImmediateDialoguePopup: 1
+  recordGimmickForConversation: 1
   stealDialogue:
   - "\uC774\uBD10\uC694! \uADF8\uAC70 \uC81C \uBAA8\uC790\uAC70\uB4E0\uC694?!"
   - "\uC5B4\uC720 \uADF8\uB798\uC694. \uAC00\uC838\uAC00\uC138\uC694."
