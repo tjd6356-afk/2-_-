@@ -125,6 +125,8 @@ MonoBehaviour:
     isFlying: 0
   - prefab: {fileID: 1287184418823599086, guid: 5d00f8d9c5f89a741983a7d93a905128, type: 3}
     isFlying: 1
+  - prefab: {fileID: 9137437038972262359, guid: 1fa856b7de3fd8c429dcd6b87deced4f, type: 3}
+    isFlying: 0
   monstersToSpawn: 3
   monsterSpawnArea: {fileID: 6262000659558267831}
   spawnAreaSize: {x: 20, y: 1, z: 20}
