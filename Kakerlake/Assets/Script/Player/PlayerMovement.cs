@@ -20,7 +20,6 @@ public class PlayerMovement : MonoBehaviour
     [SerializeField] private float maxGlideFallSpeed = -2.5f; // 활공 중 최대 낙하 속도 (천천히 떨어지게)
 
     [Header("Melee Attack Motion")]
-
     [SerializeField]
     private MeleeAttackMotion meleeAttackMotion; // 테스트 무기 내려치기 모드에서 이동에 사용하는 함수
 
@@ -39,7 +38,6 @@ public class PlayerMovement : MonoBehaviour
     [SerializeField] private ThirdPersonCamera thirdPersonCamera;
 
     [SerializeField] private float aimRotationSpeed = 20f;
-
 
     [Header("Dash")]
     [SerializeField] private float dashSpeed = 18f;
@@ -63,6 +61,9 @@ public class PlayerMovement : MonoBehaviour
     private static readonly int IsMovingHash = Animator.StringToHash("IsMoving");
     private bool hasMoveInput;
 
+    [Header("Dialogue")]
+    [SerializeField] private DialogueManager dialogueManager;
+
     private Vector3 wireHorizontalVelocity;
 
     private bool isDashing;
@@ -77,6 +78,8 @@ public class PlayerMovement : MonoBehaviour
     // 현재 Ground 태그 오브젝트에 닿아있는가?
     private bool isGrounded;
 
+    public bool isSwingingByWeapon;
+
 
     private void Awake()
     {
@@ -84,34 +87,27 @@ public class PlayerMovement : MonoBehaviour
 
         if (meleeAttackMotion == null)
         {
-            meleeAttackMotion =
-                GetComponent<MeleeAttackMotion>();
+            meleeAttackMotion = GetComponent<MeleeAttackMotion>();
         }
 
         if (playerStats == null)
         {
-            playerStats =
-                GetComponent<PlayerStats>();
+            playerStats = GetComponent<PlayerStats>();
         }
 
-        if (cameraTransform == null &&
-            Camera.main != null)
+        if (cameraTransform == null && Camera.main != null)
         {
-            cameraTransform =
-                Camera.main.transform;
+            cameraTransform = Camera.main.transform;
         }
 
-        if (thirdPersonCamera == null &&
-            cameraTransform != null)
+        if (thirdPersonCamera == null && cameraTransform != null)
         {
-            thirdPersonCamera =
-                cameraTransform.GetComponent<ThirdPersonCamera>();
+            thirdPersonCamera = cameraTransform.GetComponent<ThirdPersonCamera>();
         }
 
         if (wireController == null)
         {
-            wireController =
-                GetComponent<WireController>();
+            wireController = GetComponent<WireController>();
         }
 
         if (weaponManager == null)
@@ -123,25 +119,62 @@ public class PlayerMovement : MonoBehaviour
         {
             animator = GetComponentInChildren<Animator>();
         }
+
+        if (dialogueManager == null)
+        {
+            dialogueManager = FindFirstObjectByType<DialogueManager>();
+        }
+    }
+
+    private void OnDisable()
+    {
+        hasMoveInput = false;
+        meleeMotionActive = false;
+        isGliding = false;
+
+        if (isDashing)
+        {
+            CancelInvoke(nameof(EndDash));
+            isDashing = false;
+        }
+
+        SetMovingAnimation(false);
     }
 
     private void LateUpdate()
     {
         // 내려치기 및 회전 베기 중
         // 기존 카메라 방향 회전 방지
-
         if (meleeMotionActive)
             return;
 
+        if (dialogueManager != null && dialogueManager.IsDialogueOpen)
+            return;
 
         RotateWhileAiming();
     }
 
-    public bool isSwingingByWeapon;
-
     private void Update()
     {
         meleeMotionActive = false;
+
+        // 다이얼로그가 열린 상태면 걷기 입력과 모션을 즉시 해제
+        if (dialogueManager != null && dialogueManager.IsDialogueOpen)
+        {
+            hasMoveInput = false;
+
+            if (isDashing)
+            {
+                CancelInvoke(nameof(EndDash));
+                isDashing = false;
+            }
+
+            CheckGround();
+            JumpAndGravity();
+            ApplyWireMomentum();
+            SetMovingAnimation(false);
+            return;
+        }
 
         // Wire 이동 중
         if (wireController != null &&
@@ -223,14 +256,11 @@ public class PlayerMovement : MonoBehaviour
             return;
         }
 
-
         Vector3 controllerCenter =
             transform.TransformPoint(controller.center);
 
-
         float checkRadius =
             controller.radius * groundCheckRadiusMultiplier;
-
 
         // CharacterController의 가장 아래쪽 계산
         Vector3 groundCheckPosition =
@@ -242,7 +272,6 @@ public class PlayerMovement : MonoBehaviour
                 + groundCheckDistance
             );
 
-
         Collider[] colliders =
             Physics.OverlapSphere(
                 groundCheckPosition,
@@ -250,7 +279,6 @@ public class PlayerMovement : MonoBehaviour
                 ~0,
                 QueryTriggerInteraction.Ignore
             );
-
 
         foreach (Collider hit in colliders)
         {
@@ -261,7 +289,6 @@ public class PlayerMovement : MonoBehaviour
                 continue;
             }
 
-
             // Ground 태그만 땅으로 인정
             if (hit.CompareTag("Ground"))
             {
@@ -270,7 +297,6 @@ public class PlayerMovement : MonoBehaviour
             }
         }
     }
-
 
     // =========================================================
     // 이동
@@ -281,45 +307,29 @@ public class PlayerMovement : MonoBehaviour
         if (cameraTransform == null)
             return;
 
-
         Vector2 input = GetMovementInput();
-
-
         input = Vector2.ClampMagnitude(input, 1f);
 
         hasMoveInput = input.sqrMagnitude > 0.01f;
 
-
         Vector3 cameraForward = cameraTransform.forward;
         Vector3 cameraRight = cameraTransform.right;
-
 
         cameraForward.y = 0f;
         cameraRight.y = 0f;
 
-
         cameraForward.Normalize();
         cameraRight.Normalize();
-
 
         Vector3 moveDirection =
             cameraForward * input.y +
             cameraRight * input.x;
 
-
         controller.Move(
-        moveDirection *
-        playerStats.MoveSpeed *
-        Time.deltaTime
+            moveDirection *
+            playerStats.MoveSpeed *
+            Time.deltaTime
         );
-
-
-
-        // 이동 방향 바라보기
-        bool isAiming =
-            thirdPersonCamera != null &&
-            thirdPersonCamera.IsAiming;
-
 
         // 일반 상태일 때만 이동 방향으로 회전
         if (!IsFacingLockedToCamera() &&
@@ -337,7 +347,6 @@ public class PlayerMovement : MonoBehaviour
         }
     }
 
-
     // =========================================================
     // 점프 + 중력
     // =========================================================
@@ -352,8 +361,10 @@ public class PlayerMovement : MonoBehaviour
             currentGlideTime = maxGlideDuration; // 땅에 닿으면 활공 게이지 100% 회복
         }
 
-        // 스페이스바 입력 처리
-        if (Keyboard.current != null && Keyboard.current.spaceKey.wasPressedThisFrame)
+        // 스페이스바 입력 처리 (다이얼로그가 열려 있을 때는 점프/활공 입력 무시)
+        bool canJumpInput = dialogueManager == null || !dialogueManager.IsDialogueOpen;
+
+        if (canJumpInput && Keyboard.current != null && Keyboard.current.spaceKey.wasPressedThisFrame)
         {
             if (isGrounded)
             {
@@ -406,7 +417,6 @@ public class PlayerMovement : MonoBehaviour
         controller.Move(Vector3.up * verticalVelocity * Time.deltaTime);
     }
 
-
     // =========================================================
     // Scene에서 Ground 검사 영역 확인
     // =========================================================
@@ -416,21 +426,17 @@ public class PlayerMovement : MonoBehaviour
         CharacterController characterController =
             GetComponent<CharacterController>();
 
-
         if (characterController == null)
             return;
-
 
         Vector3 controllerCenter =
             transform.TransformPoint(
                 characterController.center
             );
 
-
         float checkRadius =
             characterController.radius *
             groundCheckRadiusMultiplier;
-
 
         Vector3 groundCheckPosition =
             controllerCenter +
@@ -440,7 +446,6 @@ public class PlayerMovement : MonoBehaviour
                 - checkRadius
                 + groundCheckDistance
             );
-
 
         Gizmos.DrawWireSphere(
             groundCheckPosition,
@@ -460,13 +465,11 @@ public class PlayerMovement : MonoBehaviour
         return false;
     }
 
-
     private void RotateWhileAiming()
     {
         if (thirdPersonCamera == null)
             return;
 
-        // ✨ 수정됨: 조준 중이거나, 정면 고정 무기 타입을 들고 있을 때 카메라 방향으로 회전
         if (!IsFacingLockedToCamera())
             return;
 
@@ -490,61 +493,37 @@ public class PlayerMovement : MonoBehaviour
         if (Keyboard.current == null)
             return;
 
-
         if (isDashing)
             return;
-
 
         if (Time.time < nextDashTime)
             return;
 
-
-        // ==========================================
-        // 현재 이동 입력 확인
-        // ==========================================
-
         Vector2 input = GetMovementInput();
-
 
         // 방향키를 아무것도 안 누르고 있다면 대쉬 불가능
         if (input.sqrMagnitude <= 0.01f)
             return;
 
-
         bool shiftPressed =
             Keyboard.current.leftShiftKey.wasPressedThisFrame ||
             Keyboard.current.rightShiftKey.wasPressedThisFrame;
 
-
-        /*
-         * Shift를 먼저 누르고
-         * W/A/S/D를 누르는 경우도 처리한다.
-         */
         bool directionPressed =
             Keyboard.current.wKey.wasPressedThisFrame ||
             Keyboard.current.aKey.wasPressedThisFrame ||
             Keyboard.current.sKey.wasPressedThisFrame ||
             Keyboard.current.dKey.wasPressedThisFrame;
 
-
         bool shiftHeld =
             Keyboard.current.leftShiftKey.isPressed ||
             Keyboard.current.rightShiftKey.isPressed;
 
-
-        /*
-         * 경우 1
-         * W를 누르고 있는 상태에서 Shift
-         *
-         * 경우 2
-         * Shift를 누르고 있는 상태에서 W
-         */
         if (!shiftPressed &&
             !(shiftHeld && directionPressed))
         {
             return;
         }
-
 
         StartDash(input);
     }
@@ -553,10 +532,8 @@ public class PlayerMovement : MonoBehaviour
     {
         Vector2 input = Vector2.zero;
 
-
         if (Keyboard.current == null)
             return input;
-
 
         if (Keyboard.current.wKey.isPressed)
             input.y += 1f;
@@ -570,7 +547,6 @@ public class PlayerMovement : MonoBehaviour
         if (Keyboard.current.aKey.isPressed)
             input.x -= 1f;
 
-
         return Vector2.ClampMagnitude(
             input,
             1f
@@ -579,55 +555,38 @@ public class PlayerMovement : MonoBehaviour
 
     private void StartDash(Vector2 input)
     {
-        wireHorizontalVelocity =
-        Vector3.zero;
+        wireHorizontalVelocity = Vector3.zero;
 
         if (cameraTransform == null)
             return;
 
+        Vector3 cameraForward = cameraTransform.forward;
+        Vector3 cameraRight = cameraTransform.right;
 
-        // 카메라 기준 앞/오른쪽
-        Vector3 cameraForward =
-            cameraTransform.forward;
-
-        Vector3 cameraRight =
-            cameraTransform.right;
-
-
-        // 대쉬는 수평 방향으로만
         cameraForward.y = 0f;
         cameraRight.y = 0f;
 
         cameraForward.Normalize();
         cameraRight.Normalize();
 
-
-        // ==========================================
-        // 입력 방향에 따른 대쉬 방향 계산
-        // ==========================================
-
         dashDirection =
             cameraForward * input.y +
             cameraRight * input.x;
 
-
         dashDirection.Normalize();
 
-
         isDashing = true;
-
 
         nextDashTime =
             Time.time +
             dashCooldown;
 
-
-        // 일정 시간이 지나면 대쉬 종료
         Invoke(
             nameof(EndDash),
             dashDuration
         );
     }
+
     private void DashMove()
     {
         controller.Move(
@@ -636,15 +595,14 @@ public class PlayerMovement : MonoBehaviour
             Time.deltaTime
         );
     }
+
     private void EndDash()
     {
         isDashing = false;
     }
 
-    public void ReceiveWireReleaseVelocity(
-    Vector3 releaseVelocity)
+    public void ReceiveWireReleaseVelocity(Vector3 releaseVelocity)
     {
-        // 수평 속도
         wireHorizontalVelocity =
             new Vector3(
                 releaseVelocity.x,
@@ -652,17 +610,12 @@ public class PlayerMovement : MonoBehaviour
                 releaseVelocity.z
             );
 
-
-        // 수직 속도는 기존 점프/중력 시스템에 넘긴다.
-        verticalVelocity =
-            releaseVelocity.y;
+        verticalVelocity = releaseVelocity.y;
     }
-
 
     public void ClearWireMomentum()
     {
-        wireHorizontalVelocity =
-            Vector3.zero;
+        wireHorizontalVelocity = Vector3.zero;
     }
 
     private void ApplyWireMomentum()
@@ -673,14 +626,10 @@ public class PlayerMovement : MonoBehaviour
             return;
         }
 
-        // 1. 관성으로 캐릭터 이동
         controller.Move(wireHorizontalVelocity * Time.deltaTime);
 
-        // 2. 바닥인지 공중인지에 따라 다른 브레이크(마찰력) 방식 적용
         if (isGrounded)
         {
-            // 🌟 핵심 해결책: 땅에 닿았을 때는 Lerp(퍼센트 감속)를 사용!
-            // 초고속으로 날아와도 속도가 확 깎여서 얼음판처럼 미끄러지지 않습니다.
             wireHorizontalVelocity = Vector3.Lerp(
                 wireHorizontalVelocity,
                 Vector3.zero,
@@ -689,7 +638,6 @@ public class PlayerMovement : MonoBehaviour
         }
         else
         {
-            // 공중에서는 기존 방식(MoveTowards) 유지 (천천히 자연스럽게 감속)
             wireHorizontalVelocity = Vector3.MoveTowards(
                 wireHorizontalVelocity,
                 Vector3.zero,
@@ -699,24 +647,19 @@ public class PlayerMovement : MonoBehaviour
     }
 
     // =========================================================
-    // ✨ 외부 충격(넉백, 로켓 점프 등) 적용
+    // 외부 충격(넉백, 로켓 점프 등) 적용
     // =========================================================
     public void AddKnockback(Vector3 force, bool resetMomentum = false)
     {
-        // ✨ 핵심: 스위치가 켜져있으면 기존에 떨어지거나 날아가던 속도를 0으로 초기화
         if (resetMomentum)
         {
             verticalVelocity = 0f;
             wireHorizontalVelocity = Vector3.zero;
         }
 
-        // Y축(위아래) 힘은 점프/중력 수치에 더함
         verticalVelocity += force.y;
-
-        // X, Z축(수평) 힘은 와이어 관성(미끄러짐) 변수에 더함
         wireHorizontalVelocity += new Vector3(force.x, 0f, force.z);
 
-        // 공중에 강제로 뜨게 만들어서 마찰력을 줄임 (부드럽게 밀려나도록)
         if (force.y > 0.1f)
         {
             isGrounded = false;

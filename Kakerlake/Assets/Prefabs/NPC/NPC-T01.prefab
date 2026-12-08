@@ -90,6 +90,12 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::NPCInteraction
   npcData: {fileID: 11400000, guid: 1513effa54396a145827a4461c8ea321, type: 2}
   dialogueManager: {fileID: 0}
+  npcModelTransform: {fileID: 7888529436838283959}
+  rotateModelToPlayerOnDialogue: 1
+  returnToOriginalRotationOnEnd: 1
+  rotateOnReactionDialogue: 1
+  modelRotateSpeed: 10
+  modelYawOffset: 0
   interactionCamera: {fileID: 0}
   clickRayDistance: 100
   clickLayerMask:

@@ -113,11 +113,29 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::NPCInteraction
   npcData: {fileID: 11400000, guid: 2f53a49b02713dc48808c6a5e7f0e5c5, type: 2}
   dialogueManager: {fileID: 0}
+  npcModelTransform: {fileID: 7888529436838283959}
+  rotateModelToPlayerOnDialogue: 1
+  returnToOriginalRotationOnEnd: 1
+  rotateOnReactionDialogue: 1
+  modelRotateSpeed: 10
+  modelYawOffset: 0
   interactionCamera: {fileID: 0}
   clickRayDistance: 100
   clickLayerMask:
     serializedVersion: 2
     m_Bits: 4294967295
+  enableGimmickConversationReaction: 1
+  overwriteWithLatestGimmick: 1
+  reactToStealGimmick: 1
+  reactToDamageGimmick: 1
+  reactToStealAfterDamageGimmick: 1
+  fallbackStealAfterDamageToSteal: 1
+  enableFirstEncounterGimmickReaction: 1
+  changeFirstEncounterDialogueByGimmick: 1
+  prependGimmickLinesToFirstDialogue: 0
+  changeAttitudeAfterFirstEncounterGimmick: 1
+  enableRepeatEncounterGimmickReaction: 1
+  repeatGimmickDialogueOnlyOnce: 1
 --- !u!114 &9022984221342831208
 MonoBehaviour:
   m_ObjectHideFlags: 0

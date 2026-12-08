@@ -17,6 +17,43 @@ public class NPCInteraction : MonoBehaviour
     private DialogueManager dialogueManager;
 
 
+    [Header("Model Rotation (대화 시 NPC 모델 회전)")]
+    [Tooltip("회전시킬 NPC 캐릭터 모델 자식 Transform (프리팹 루트가 아닌 캐릭터 메쉬/리그 오브젝트 연결)")]
+    [SerializeField]
+    private Transform npcModelTransform;
+
+    [Tooltip("ON: 대화 시작 시 플레이어 방향으로 모델 회전 / OFF: 회전 안 함")]
+    [SerializeField]
+    private bool rotateModelToPlayerOnDialogue = true;
+
+    [Tooltip("ON: 대화 종료 시 원래 바라보던 각도로 복귀 / OFF: 대화 후 방향 유지")]
+    [SerializeField]
+    private bool returnToOriginalRotationOnEnd = true;
+
+    [Tooltip("ON: 아이템 훔치기/훼손 즉시 반응 팝업 때도 플레이어 쪽으로 회전 / OFF: 직접 말을 걸었을 때만 회전")]
+    [SerializeField]
+    private bool rotateOnReactionDialogue = true;
+
+    [Tooltip("모델 회전 속도")]
+    [Min(1f)]
+    [SerializeField]
+    private float modelRotateSpeed = 10f;
+
+    [Tooltip("모델 정면 축 보정 각도 (모델이 옆이나 뒤를 보고 서는 경우 90, -90, 180 등으로 조정)")]
+    [SerializeField]
+    private float modelYawOffset = 0f;
+
+
+    [Header("Attached Props During Rotation (회전 중 고정할 모자/소품)")]
+    [Tooltip("대화 회전 중 모델에 임시로 딱 붙여 함께 회전시킬 오브젝트 목록 (예: MojaPickUp). 비워두고 아래 자동 감지를 켜면 하위 ItemPickup을 자동 등록합니다.")]
+    [SerializeField]
+    private List<Transform> attachedPropsOnDialogue = new List<Transform>();
+
+    [Tooltip("ON: 위 목록이 비어 있을 때 NPC 하위의 ItemPickup 오브젝트를 자동으로 찾아 회전 시 함께 고정")]
+    [SerializeField]
+    private bool autoDetectChildItemsForRotation = true;
+
+
     [Header("Mouse Interaction")]
     [Tooltip("NPC를 클릭할 때 사용할 카메라")]
     [SerializeField]
@@ -92,6 +129,26 @@ public class NPCInteraction : MonoBehaviour
 
 
     // =========================================================
+    // Attached Prop Runtime State
+    // =========================================================
+
+    private class AttachedPropState
+    {
+        public Transform propTransform;
+        public Transform originalParent;
+        public Vector3 initialLocalPosInNPC;
+        public Rigidbody rigidbody;
+        public NPCGimmickTarget gimmickTarget;
+        public bool wasKinematic;
+        public bool hadGravity;
+        public bool isAttached;
+    }
+
+    private readonly List<AttachedPropState> trackedProps = new List<AttachedPropState>();
+    private bool propsInitialized;
+
+
+    // =========================================================
     // Runtime State
     // =========================================================
 
@@ -115,7 +172,15 @@ public class NPCInteraction : MonoBehaviour
 
     private PlayerGameplayControl playerControl;
 
+    private Transform playerTransform;
+
     private IHealth npcHealth;
+
+    // Model Rotation Runtime State
+    private Quaternion originalModelLocalRotation;
+    private bool hasCachedModelRotation;
+    private bool isFacingPlayerForDialogue;
+    private Transform currentDialogueTargetPlayer;
 
 
     public NPCGimmickType LastTriggeredGimmick => lastTriggeredGimmick;
@@ -143,6 +208,188 @@ public class NPCInteraction : MonoBehaviour
 
         npcHealth =
             GetComponent<IHealth>();
+
+
+        ResolveAndCacheModelTransform();
+        InitializeTrackedProps();
+    }
+
+
+    private void OnDisable()
+    {
+        isFacingPlayerForDialogue = false;
+        currentDialogueTargetPlayer = null;
+        DetachAllPropsFromModel();
+
+        if (npcModelTransform != null && hasCachedModelRotation)
+        {
+            npcModelTransform.localRotation = originalModelLocalRotation;
+        }
+    }
+
+
+    private void ResolveAndCacheModelTransform()
+    {
+        if (npcModelTransform == null)
+        {
+            Animator[] animators = GetComponentsInChildren<Animator>(true);
+            for (int i = 0; i < animators.Length; i++)
+            {
+                if (animators[i] == null || animators[i].transform == transform)
+                    continue;
+
+                if (animators[i].GetComponentInParent<ItemPickup>() != null ||
+                    animators[i].GetComponentInParent<NPCGimmickTarget>() != null)
+                    continue;
+
+                npcModelTransform = animators[i].transform;
+                break;
+            }
+        }
+
+        if (npcModelTransform != null && !hasCachedModelRotation)
+        {
+            originalModelLocalRotation = npcModelTransform.localRotation;
+            hasCachedModelRotation = true;
+        }
+    }
+
+
+    private void InitializeTrackedProps()
+    {
+        if (propsInitialized)
+            return;
+
+        propsInitialized = true;
+        trackedProps.Clear();
+
+        if (attachedPropsOnDialogue != null && attachedPropsOnDialogue.Count > 0)
+        {
+            for (int i = 0; i < attachedPropsOnDialogue.Count; i++)
+            {
+                RegisterTrackedProp(attachedPropsOnDialogue[i]);
+            }
+        }
+        else if (autoDetectChildItemsForRotation)
+        {
+            ItemPickup[] childItems = GetComponentsInChildren<ItemPickup>(true);
+            for (int i = 0; i < childItems.Length; i++)
+            {
+                if (childItems[i] != null)
+                {
+                    RegisterTrackedProp(childItems[i].transform);
+                }
+            }
+        }
+    }
+
+
+    private void RegisterTrackedProp(Transform prop)
+    {
+        if (prop == null || prop == transform || prop == npcModelTransform)
+            return;
+
+        for (int i = 0; i < trackedProps.Count; i++)
+        {
+            if (trackedProps[i].propTransform == prop)
+                return;
+        }
+
+        AttachedPropState state = new AttachedPropState
+        {
+            propTransform = prop,
+            originalParent = prop.parent,
+            initialLocalPosInNPC = transform.InverseTransformPoint(prop.position),
+            rigidbody = prop.GetComponent<Rigidbody>(),
+            gimmickTarget = prop.GetComponent<NPCGimmickTarget>(),
+            isAttached = false
+        };
+
+        trackedProps.Add(state);
+    }
+
+
+    private void AttachPropsToModel()
+    {
+        if (npcModelTransform == null)
+            return;
+
+        InitializeTrackedProps();
+
+        for (int i = 0; i < trackedProps.Count; i++)
+        {
+            AttachedPropState state = trackedProps[i];
+            if (state.propTransform == null || !state.propTransform.gameObject.activeInHierarchy)
+                continue;
+
+            if (state.isAttached)
+                continue;
+
+            // 이미 총에 맞거나 훼손되어 떨어진 아이템은 다시 머리에 붙이지 않음
+            if (state.gimmickTarget != null && state.gimmickTarget.IsDamaged)
+                continue;
+
+            // 물리 충격 등으로 이미 원래 위치에서 이탈한 경우 붙이지 않음
+            Vector3 currentLocalPosInNPC = transform.InverseTransformPoint(state.propTransform.position);
+            if (Vector3.Distance(currentLocalPosInNPC, state.initialLocalPosInNPC) > 0.35f)
+                continue;
+
+            state.originalParent = state.propTransform.parent;
+
+            if (state.rigidbody != null)
+            {
+                state.wasKinematic = state.rigidbody.isKinematic;
+                state.hadGravity = state.rigidbody.useGravity;
+
+                if (!state.rigidbody.isKinematic)
+                {
+                    state.rigidbody.linearVelocity = Vector3.zero;
+                    state.rigidbody.angularVelocity = Vector3.zero;
+                }
+
+                state.rigidbody.isKinematic = true;
+                state.rigidbody.useGravity = false;
+            }
+
+            state.propTransform.SetParent(npcModelTransform, true);
+            state.isAttached = true;
+        }
+    }
+
+
+    private void DetachAllPropsFromModel()
+    {
+        for (int i = 0; i < trackedProps.Count; i++)
+        {
+            DetachSingleProp(trackedProps[i]);
+        }
+    }
+
+
+    private void DetachSingleProp(AttachedPropState state)
+    {
+        if (state == null || !state.isAttached)
+            return;
+
+        state.isAttached = false;
+
+        if (state.propTransform != null)
+        {
+            Transform restoreParent = state.originalParent != null ? state.originalParent : transform;
+            state.propTransform.SetParent(restoreParent, true);
+        }
+
+        if (state.rigidbody != null)
+        {
+            state.rigidbody.isKinematic = state.wasKinematic;
+            state.rigidbody.useGravity = state.hadGravity;
+
+            if (!state.rigidbody.isKinematic)
+            {
+                state.rigidbody.linearVelocity = Vector3.zero;
+                state.rigidbody.angularVelocity = Vector3.zero;
+            }
+        }
     }
 
 
@@ -197,6 +444,121 @@ public class NPCInteraction : MonoBehaviour
             Mouse.current.leftButton.wasPressedThisFrame)
         {
             TryStartDialogueByMouse();
+        }
+    }
+
+
+    private void LateUpdate()
+    {
+        // 부착 중이더라도 총격 등으로 훼손 판정이 나면 즉시 고정 해제
+        for (int i = 0; i < trackedProps.Count; i++)
+        {
+            AttachedPropState state = trackedProps[i];
+            if (state.isAttached &&
+                (state.propTransform == null ||
+                 (state.gimmickTarget != null && state.gimmickTarget.IsDamaged)))
+            {
+                DetachSingleProp(state);
+            }
+        }
+
+        UpdateModelRotation();
+    }
+
+
+    private void UpdateModelRotation()
+    {
+        if (npcModelTransform == null || IsNPCDead())
+            return;
+
+        if (isFacingPlayerForDialogue)
+        {
+            if (currentDialogueTargetPlayer == null)
+                return;
+
+            Vector3 toPlayer = currentDialogueTargetPlayer.position - npcModelTransform.position;
+            toPlayer.y = 0f;
+
+            if (toPlayer.sqrMagnitude > 0.0001f)
+            {
+                Quaternion targetWorldRot =
+                    Quaternion.LookRotation(toPlayer.normalized, Vector3.up) *
+                    Quaternion.Euler(0f, modelYawOffset, 0f);
+
+                npcModelTransform.rotation = Quaternion.Slerp(
+                    npcModelTransform.rotation,
+                    targetWorldRot,
+                    modelRotateSpeed * Time.deltaTime
+                );
+            }
+        }
+        else if (returnToOriginalRotationOnEnd && hasCachedModelRotation)
+        {
+            if (Quaternion.Angle(npcModelTransform.localRotation, originalModelLocalRotation) > 0.1f)
+            {
+                npcModelTransform.localRotation = Quaternion.Slerp(
+                    npcModelTransform.localRotation,
+                    originalModelLocalRotation,
+                    modelRotateSpeed * Time.deltaTime
+                );
+            }
+            else
+            {
+                npcModelTransform.localRotation = originalModelLocalRotation;
+                DetachAllPropsFromModel();
+            }
+        }
+    }
+
+
+    private void BeginLookAtPlayer(Transform explicitTarget)
+    {
+        if (!rotateModelToPlayerOnDialogue)
+            return;
+
+        ResolveAndCacheModelTransform();
+
+        if (npcModelTransform == null)
+        {
+            Debug.LogWarning($"{gameObject.name}의 Npc Model Transform이 연결되지 않아 대화 시 모델 회전을 건너뜁니다.");
+            return;
+        }
+
+        Transform target = explicitTarget != null ? explicitTarget : playerTransform;
+
+        if (target == null && playerControl != null)
+        {
+            target = playerControl.transform;
+        }
+
+        if (target == null)
+        {
+            PlayerStats foundPlayer = FindFirstObjectByType<PlayerStats>();
+            if (foundPlayer != null)
+            {
+                target = foundPlayer.transform;
+            }
+        }
+
+        if (target == null)
+            return;
+
+        AttachPropsToModel();
+
+        currentDialogueTargetPlayer = target;
+        isFacingPlayerForDialogue = true;
+    }
+
+
+    private void EndLookAtPlayer()
+    {
+        isFacingPlayerForDialogue = false;
+        currentDialogueTargetPlayer = null;
+
+        // 원래 각도로 돌아가는 옵션을 끈 경우에는 대화 종료 즉시 소품 고정 해제
+        if (!returnToOriginalRotationOnEnd)
+        {
+            DetachAllPropsFromModel();
         }
     }
 
@@ -507,6 +869,11 @@ public class NPCInteraction : MonoBehaviour
                 playerControl
             );
 
+            if (dialogueManager.IsDialogueOpen)
+            {
+                BeginLookAtPlayer(playerTransform);
+            }
+
             return;
         }
 
@@ -543,6 +910,11 @@ public class NPCInteraction : MonoBehaviour
                         playerControl
                     );
 
+                    if (dialogueManager.IsDialogueOpen)
+                    {
+                        BeginLookAtPlayer(playerTransform);
+                    }
+
                     return;
                 }
             }
@@ -577,6 +949,11 @@ public class NPCInteraction : MonoBehaviour
                 npcData.FirstDialogue,
                 playerControl
             );
+        }
+
+        if (dialogueManager.IsDialogueOpen)
+        {
+            BeginLookAtPlayer(playerTransform);
         }
     }
 
@@ -620,6 +997,11 @@ public class NPCInteraction : MonoBehaviour
             reactionDialogue,
             targetControl
         );
+
+        if (dialogueManager.IsDialogueOpen && rotateOnReactionDialogue)
+        {
+            BeginLookAtPlayer(targetControl != null ? targetControl.transform : null);
+        }
     }
 
 
@@ -629,6 +1011,10 @@ public class NPCInteraction : MonoBehaviour
 
     public void OnDialogueFinished()
     {
+        // 대화 종료 시 원래 바라보던 각도로 복귀 시작
+        EndLookAtPlayer();
+
+
         // 기믹 발동 순간 즉시 팝업 반응 다이얼로그 종료 시에는
         // 첫 조우 완료 상태 및 말 걸기용 기믹 대기 상태를 건드리지 않음
         if (isPlayingReactionDialogue)
@@ -713,6 +1099,10 @@ public class NPCInteraction : MonoBehaviour
             true;
 
 
+        playerTransform =
+            playerStats.transform;
+
+
         playerControl =
             playerStats
                 .GetComponent<PlayerGameplayControl>();
@@ -742,6 +1132,10 @@ public class NPCInteraction : MonoBehaviour
 
         playerInside =
             false;
+
+
+        playerTransform =
+            null;
 
 
         playerControl =
