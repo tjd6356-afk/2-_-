@@ -160,6 +160,10 @@ PrefabInstance:
       propertyPath: m_ConstrainProportionsScale
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: -7511558181221131132, guid: 3421118e16792b846a5e7de7c1b6335a, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: b73e91e0a7b3ee9448ae6260cceaf2e8, type: 2}
     - target: {fileID: 919132149155446097, guid: 3421118e16792b846a5e7de7c1b6335a, type: 3}
       propertyPath: m_Name
       value: Runch
